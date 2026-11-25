@@ -1,8 +1,13 @@
 # Kopied - .gitignore
-# User data (never commit personal clipboard contents)
+# User data & vault secrets (never commit personal clipboard contents or keys)
 Clipboard/
 Screenshots/
 index/
+vault/
+*.kenc
+*.dpapi
+*.recovery
+*.bak
 clipboard_history.csv
 *.log
 *.lock

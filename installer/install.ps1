@@ -20,6 +20,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $repoRoot "bin"))) {
 Write-Host "Creating directory structure in C:\Kopied..." -ForegroundColor Cyan
 $targetDirs = @(
     "C:\Kopied\bin",
+    "C:\Kopied\assets",
+    "C:\Kopied\vault",
     "C:\Kopied\gui",
     "C:\Kopied\index",
     "C:\Kopied\Clipboard\Text",
@@ -44,16 +46,25 @@ try {
 # 3. Copy Files from Repo Root to C:\Kopied
 Write-Host "`nCopying files from repository..." -ForegroundColor Cyan
 try {
-    # Copy bin\*.py, bin\*.vbs, bin\*.bat -> C:\Kopied\bin\
+    # Copy bin\*.py, bin\*.vbs, bin\*.bat, bin\*.ps1 -> C:\Kopied\bin\
     $binSource = Join-Path $repoRoot "bin"
     if (Test-Path -LiteralPath $binSource) {
-        $binFiles = Get-ChildItem -LiteralPath $binSource -File | Where-Object { $_.Extension -in @(".py", ".vbs", ".bat") }
+        $binFiles = Get-ChildItem -LiteralPath $binSource -File | Where-Object { $_.Extension -in @(".py", ".vbs", ".bat", ".ps1") }
         foreach ($file in $binFiles) {
             Copy-Item -LiteralPath $file.FullName -Destination "C:\Kopied\bin\" -Force
             Write-Host "  Copied: bin\$($file.Name) -> C:\Kopied\bin\" -ForegroundColor Green
         }
     } else {
         throw "Source directory not found: $binSource"
+    }
+
+    # Copy assets\* -> C:\Kopied\assets\
+    $assetsSource = Join-Path $repoRoot "assets"
+    if (Test-Path -LiteralPath $assetsSource) {
+        Get-ChildItem -LiteralPath $assetsSource -File | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination "C:\Kopied\assets\" -Force
+            Write-Host "  Copied: assets\$($_.Name) -> C:\Kopied\assets\" -ForegroundColor Green
+        }
     }
 
     # Copy gui\*.html -> C:\Kopied\gui\
@@ -97,9 +108,9 @@ if (-not $pythonFound) {
 }
 
 # 5. Install Dependencies via pip (suppressing PATH warnings)
-Write-Host "`nInstalling required Python packages (pywin32, Pillow)..." -ForegroundColor Cyan
+Write-Host "`nInstalling required Python packages (pywin32, Pillow, cryptography)..." -ForegroundColor Cyan
 try {
-    & py -3 -m pip install --user --no-warn-script-location pywin32 Pillow
+    & py -3 -m pip install --user --no-warn-script-location pywin32 Pillow cryptography
     if ($LASTEXITCODE -ne 0) {
         throw "pip installation failed with exit code $LASTEXITCODE"
     }
@@ -160,7 +171,7 @@ try {
 Write-Host "`nWaiting 2 seconds for services to initialize..." -ForegroundColor Cyan
 Start-Sleep -Seconds 2
 try {
-    Start-Process "http://127.0.0.1:8765"
+    Start-Process "http://localhost:8765"
 } catch {
     Write-Host "Notice: Could not automatically open browser: $_" -ForegroundColor Cyan
 }
@@ -168,5 +179,5 @@ try {
 # 10. Print Summary
 Write-Host ""
 Write-Host "=================================================================================" -ForegroundColor Green
-Write-Host "Kopied installed successfully! Services are running. GUI at http://127.0.0.1:8765" -ForegroundColor Green
+Write-Host "Kopied installed successfully! Services are running. GUI at http://localhost:8765" -ForegroundColor Green
 Write-Host "=================================================================================" -ForegroundColor Green

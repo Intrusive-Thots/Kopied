@@ -1,28 +1,27 @@
 """
-Kopied Service v2.0
+Kopied Service v3.0
 -------------------
-Permanent clipboard + screenshot archive with content-level dedup.
+Permanent encrypted clipboard + screenshot archive with content-level dedup.
 
 Goals:
-  - Keep every unique text/image you ever copy (and snips/screenshots)
-  - Never store the same content twice (SHA-256 index)
+  - Keep every unique text/image you ever copy (and snips/screenshots) encrypted at rest
+  - Never store the same content twice (keyed HMAC-SHA256 index)
+  - Write-only encryption (uses only vault.pub + dedup.key; never touches private key)
   - Stay nearly idle when the clipboard is quiet (event-driven, not busy-poll)
 
 Layout:
-  C:\\Kopied\\Clipboard\\Text\\txt_YYYY-MM-DD_HH-MM-SS_<hash8>.txt
-  C:\\Kopied\\Clipboard\\Images\\img_YYYY-MM-DD_HH-MM-SS_<hash8>.png
-  C:\\Kopied\\Screenshots\\ss_YYYY-MM-DD_HH-MM-SS_<hash8>.png
-  C:\\Kopied\\index\\seen.sqlite3   — hash index (tiny, O(1) dedup)
+  C:\\Kopied\\vault\\vault.pub                  — X25519 public key
+  C:\\Kopied\\Clipboard\\Images\\img_*.png.kenc — encrypted clipboard images
+  C:\\Kopied\\Screenshots\\ss_*.png.kenc        — encrypted screenshots
+  C:\\Kopied\\index\\seen.sqlite3               — HMAC dedup + encrypted text archive
   C:\\Kopied\\kopied.log
 """
 
 from __future__ import annotations
 
-import csv
 import ctypes
 import hashlib
 import os
-import shutil
 import sqlite3
 import sys
 import threading
@@ -36,6 +35,12 @@ from typing import Optional
 import win32clipboard
 # PIL (Pillow) is imported lazily inside _save_image to conserve idle RAM
 
+_BIN_DIR = os.path.dirname(os.path.abspath(__file__))
+if _BIN_DIR not in sys.path:
+    sys.path.insert(0, _BIN_DIR)
+
+import kopied_vault
+
 
 # ---------------------------------------------------------------------------
 # Paths / config
@@ -45,7 +50,6 @@ LOG_FILE = os.path.join(TARGET_BASE, "kopied.log")
 SCREENSHOTS_DIR = os.path.join(TARGET_BASE, "Screenshots")
 CLIPBOARD_TEXT_DIR = os.path.join(TARGET_BASE, "Clipboard", "Text")
 CLIPBOARD_IMAGES_DIR = os.path.join(TARGET_BASE, "Clipboard", "Images")
-CLIPBOARD_CSV = os.path.join(TARGET_BASE, "clipboard_history.csv")
 INDEX_DIR = os.path.join(TARGET_BASE, "index")
 INDEX_DB = os.path.join(INDEX_DIR, "seen.sqlite3")
 LOCK_PATH = os.path.join(TARGET_BASE, "kopied.lock")
@@ -60,7 +64,7 @@ SCREENSKETCH_PATH = os.path.expandvars(
 # Win+PrtScn — watched for new files only; no bulk re-import every boot
 PICTURES_SCREENSHOTS = os.path.expandvars(r"%USERPROFILE%\Pictures\Screenshots")
 
-VERSION = "2.1"
+VERSION = "3.0"
 
 
 # Fallback poll if the message-listener path is unavailable (seconds).
@@ -168,7 +172,7 @@ class SeenIndex:
             )
             """
         )
-        # Text history table: database queue for CSV synchronization
+        # Text history table: encrypted text archive
         self._conn.execute(
             """
             CREATE TABLE IF NOT EXISTS clipboard_text_history (
@@ -176,19 +180,37 @@ class SeenIndex:
                 timestamp TEXT NOT NULL,
                 hash TEXT NOT NULL,
                 content TEXT NOT NULL,
-                synced_to_csv INTEGER DEFAULT 0
+                synced_to_csv INTEGER DEFAULT 1,
+                content_enc BLOB,
+                char_count INTEGER DEFAULT 0,
+                is_encrypted INTEGER DEFAULT 0
             )
             """
         )
+        self._ensure_encrypted_columns()
         self._conn.commit()
         # In-memory set of recently seen hashes for the hot path (bounded to 10k for tiny RAM).
         # Full history still lives in SQLite for cold lookups.
         self._hot: set[str] = set()
         self._path_sig: dict[str, tuple[float, int]] = {}
-        self._has_unsynced_text: bool = False
         self._load_hot()
         self._load_path_sigs()
-        self._check_initial_unsynced()
+
+    def _ensure_encrypted_columns(self) -> None:
+        cols = {
+            row[1]
+            for row in self._conn.execute("PRAGMA table_info(clipboard_text_history)").fetchall()
+        }
+        if "content_enc" not in cols:
+            self._conn.execute("ALTER TABLE clipboard_text_history ADD COLUMN content_enc BLOB")
+        if "char_count" not in cols:
+            self._conn.execute(
+                "ALTER TABLE clipboard_text_history ADD COLUMN char_count INTEGER DEFAULT 0"
+            )
+        if "is_encrypted" not in cols:
+            self._conn.execute(
+                "ALTER TABLE clipboard_text_history ADD COLUMN is_encrypted INTEGER DEFAULT 0"
+            )
 
     def _load_hot(self) -> None:
         """Load a bounded hot set (last ~10k hashes) so restarts stay fast and RAM low."""
@@ -199,15 +221,6 @@ class SeenIndex:
             self._hot = {r[0] for r in rows}
         except sqlite3.Error:
             self._hot = set()
-
-    def _check_initial_unsynced(self) -> None:
-        try:
-            row = self._conn.execute(
-                "SELECT 1 FROM clipboard_text_history WHERE synced_to_csv = 0 LIMIT 1"
-            ).fetchone()
-            self._has_unsynced_text = bool(row)
-        except sqlite3.Error:
-            self._has_unsynced_text = True
 
     def _load_path_sigs(self) -> None:
         try:
@@ -276,41 +289,18 @@ class SeenIndex:
             )
             self._conn.commit()
 
-    def save_text_history(self, timestamp: str, h: str, text: str) -> None:
+    def save_text_history(self, timestamp: str, h: str, enc_blob: bytes, char_count: int) -> None:
         with self._lock:
             try:
                 self._conn.execute(
-                    "INSERT INTO clipboard_text_history (timestamp, hash, content, synced_to_csv) VALUES (?,?,?,0)",
-                    (timestamp, h, text),
-                )
-                self._conn.commit()
-                self._has_unsynced_text = True
-            except sqlite3.Error as e:
-                log(f"Database error saving text history: {e}")
-
-    def get_unsynced_text(self) -> list[tuple[int, str, str]]:
-        with self._lock:
-            try:
-                return self._conn.execute(
-                    "SELECT id, timestamp, content FROM clipboard_text_history WHERE synced_to_csv = 0 ORDER BY id ASC"
-                ).fetchall()
-            except sqlite3.Error as e:
-                log(f"Database error fetching unsynced text: {e}")
-                return []
-
-    def mark_text_synced(self, ids: list[int]) -> None:
-        if not ids:
-            return
-        with self._lock:
-            try:
-                placeholders = ",".join("?" for _ in ids)
-                self._conn.execute(
-                    f"UPDATE clipboard_text_history SET synced_to_csv = 1 WHERE id IN ({placeholders})",
-                    tuple(ids),
+                    "INSERT INTO clipboard_text_history "
+                    "(timestamp, hash, content, content_enc, char_count, is_encrypted, synced_to_csv) "
+                    "VALUES (?, ?, '', ?, ?, 1, 1)",
+                    (timestamp, h, sqlite3.Binary(enc_blob), char_count),
                 )
                 self._conn.commit()
             except sqlite3.Error as e:
-                log(f"Database error marking text synced: {e}")
+                log(f"Database error saving encrypted text history: {e}")
 
     def close(self) -> None:
         with self._lock:
@@ -320,57 +310,13 @@ class SeenIndex:
                 pass
 
 
-def sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def sha256_text(text: str) -> str:
-    return sha256_bytes(text.encode("utf-8", errors="surrogatepass"))
-
-
-def sync_to_csv(index: SeenIndex) -> bool:
-    """Tries to write unsynced text history from SQLite to the CSV file.
-    Returns True if successful, False if blocked/failed.
-    """
-    if not index._has_unsynced_text:
-        return True
-
-    unsynced = index.get_unsynced_text()
-    if not unsynced:
-        index._has_unsynced_text = False
-        return True
-
-    write_header = not os.path.exists(CLIPBOARD_CSV) or os.path.getsize(CLIPBOARD_CSV) == 0
-
-    try:
-        with open(CLIPBOARD_CSV, "a", newline="", encoding="utf-8-sig") as f:
-            writer = csv.writer(f)
-            if write_header:
-                writer.writerow(["Date and Time", "Length", "Content"])
-            
-            ids_to_mark = []
-            for row in unsynced:
-                db_id, timestamp, content = row
-                display_ts = timestamp.replace("_", " ")
-                writer.writerow([display_ts, len(content), content])
-                ids_to_mark.append(db_id)
-            
-            if ids_to_mark:
-                index.mark_text_synced(ids_to_mark)
-                index._has_unsynced_text = False
-        return True
-    except OSError as e:
-        log(f"CSV Sync skipped (file may be open/locked): {e}")
-        return False
-
-
-
 # ---------------------------------------------------------------------------
 # Clipboard capture
 # ---------------------------------------------------------------------------
 class ClipboardArchive:
-    def __init__(self, index: SeenIndex) -> None:
+    def __init__(self, index: SeenIndex, vault: kopied_vault.VaultWriter) -> None:
         self.index = index
+        self.vault = vault
         self._last_text_hash: Optional[str] = None
         self._last_img_hash: Optional[str] = None
         self._busy = threading.Lock()
@@ -419,7 +365,8 @@ class ClipboardArchive:
             log(f"Skipped oversized text paste ({len(text)} chars)")
             return
 
-        h = sha256_text(text)
+        raw_bytes = text.encode("utf-8", errors="surrogatepass")
+        h = self.vault.dedup_hash(raw_bytes)
         if h == self._last_text_hash:
             return  # same as last event — OS often re-fires
         self._last_text_hash = h
@@ -428,17 +375,15 @@ class ClipboardArchive:
             return  # already archived sometime in the past
 
         ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        enc_blob = self.vault.encrypt_bytes(raw_bytes, kopied_vault.KIND_TEXT)
 
-        if not self.index.remember(h, "text", "csv"):
+        if not self.index.remember(h, "text", "vault"):
             return
         try:
-            self.index.save_text_history(ts, h, text)
-            log(f"Saved text to database queue ({len(text)} chars)")
+            self.index.save_text_history(ts, h, enc_blob, len(text))
+            log(f"Saved encrypted text ({len(text)} chars)")
         except Exception as e:
-            log(f"Error saving to database queue: {e}")
-
-        # Try to sync immediately
-        sync_to_csv(self.index)
+            log(f"Error saving encrypted text: {e}")
 
     def _save_image(self) -> None:
         try:
@@ -470,7 +415,7 @@ class ClipboardArchive:
             log(f"Error reading clipboard image: {e}")
             return
 
-        h = sha256_bytes(data)
+        h = self.vault.dedup_hash(data)
         if h == self._last_img_hash:
             return
         self._last_img_hash = h
@@ -479,17 +424,16 @@ class ClipboardArchive:
             return
 
         ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        filename = f"img_{ts}_{h[:8]}.png"
+        filename = f"img_{ts}_{h[:8]}.png.kenc"
         path = os.path.join(CLIPBOARD_IMAGES_DIR, filename)
 
         if not self.index.remember(h, "image", path):
             return
         try:
-            with open(path, "wb") as f:
-                f.write(data)
-            log(f"Saved image {filename} ({len(data)} bytes)")
+            self.vault.encrypt_to_file(data, path, kopied_vault.KIND_IMAGE)
+            log(f"Saved encrypted image {filename} ({len(data)} bytes plaintext)")
         except OSError as e:
-            log(f"Error saving image: {e}")
+            log(f"Error saving encrypted image: {e}")
 
 
 
@@ -502,8 +446,9 @@ class ScreenshotArchive:
     Idle cost: listdir + stat only. Full file reads only for brand-new files.
     """
 
-    def __init__(self, index: SeenIndex) -> None:
+    def __init__(self, index: SeenIndex, vault: kopied_vault.VaultWriter) -> None:
         self.index = index
+        self.vault = vault
         self._paths = [
             p
             for p in (SCREENCLIP_PATH, SCREENSKETCH_PATH, PICTURES_SCREENSHOTS)
@@ -565,7 +510,7 @@ class ScreenshotArchive:
             self.index.note_path(src, mtime, size, None)
             return
 
-        h = sha256_bytes(data)
+        h = self.vault.dedup_hash(data)
         # Always record path sig so we never re-read this version
         self.index.note_path(src, mtime, size, h)
 
@@ -576,16 +521,16 @@ class ScreenshotArchive:
         ext = os.path.splitext(src)[1].lower() or ".png"
         if ext not in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
             ext = ".png"
-        filename = f"ss_{ts}_{h[:8]}{ext}"
+        filename = f"ss_{ts}_{h[:8]}{ext}.kenc"
         dest = os.path.join(SCREENSHOTS_DIR, filename)
 
         if not self.index.remember(h, "screenshot", dest):
             return
         try:
-            shutil.copy2(src, dest)
-            log(f"Saved screenshot {filename}")
+            self.vault.encrypt_to_file(data, dest, kopied_vault.KIND_SCREENSHOT)
+            log(f"Saved encrypted screenshot {filename}")
         except OSError as e:
-            log(f"Error saving screenshot: {e}")
+            log(f"Error saving encrypted screenshot: {e}")
 
 
 # ---------------------------------------------------------------------------
@@ -786,11 +731,13 @@ def acquire_single_instance() -> bool:
 # ---------------------------------------------------------------------------
 def run_service() -> None:
     ensure_dirs()
-    log(f"Kopied Service v{VERSION} started. Base={TARGET_BASE} pid={os.getpid()}")
+    kopied_vault.init_vault(TARGET_BASE)
+    vault = kopied_vault.VaultWriter(TARGET_BASE)
+    log(f"Kopied Service v{VERSION} (Vault Encrypted) started. Base={TARGET_BASE} pid={os.getpid()}")
 
     index = SeenIndex(INDEX_DB)
-    clipboard = ClipboardArchive(index)
-    screenshots = ScreenshotArchive(index)
+    clipboard = ClipboardArchive(index, vault)
+    screenshots = ScreenshotArchive(index, vault)
 
     # Clipboard first — never block pastes behind screenshot I/O
     listener = ClipboardListener(clipboard)
@@ -810,11 +757,6 @@ def run_service() -> None:
                 screenshots.scan_once()
             except Exception as e:
                 log(f"Screenshot scan error: {e}")
-            # Periodic CSV sync retry (in case it was locked by Excel)
-            try:
-                sync_to_csv(index)
-            except Exception as e:
-                log(f"CSV periodic sync error: {e}")
             time.sleep(SCREEN_SCAN_S)
     except KeyboardInterrupt:
         log("Shutting down...")

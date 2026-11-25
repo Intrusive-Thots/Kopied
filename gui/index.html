@@ -642,6 +642,172 @@
         /* Utility */
         .hidden { display: none !important; }
 
+        /* Header Actions */
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+        }
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.28);
+            border-color: #ef4444;
+        }
+
+        /* Vault Lock Screen */
+        .lock-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 2500;
+            background: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.14), transparent 55%),
+                        radial-gradient(circle at 80% 80%, rgba(147, 51, 234, 0.12), transparent 55%),
+                        var(--bg-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 430px;
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+        .auth-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 0.5rem;
+        }
+        .auth-badge {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: rgba(59, 130, 246, 0.16);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            color: #60a5fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0.25rem;
+        }
+        .auth-user {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            border: 1px solid var(--card-border);
+        }
+        .auth-btn {
+            width: 100%;
+            justify-content: center;
+            padding: 0.7rem 1rem;
+            font-size: 0.92rem;
+        }
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-tertiary);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--card-border);
+        }
+        .auth-input {
+            width: 100%;
+            padding: 0.7rem 0.9rem;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.92rem;
+        }
+        .auth-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: var(--focus-ring);
+        }
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+        .auth-error {
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fecaca;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+        .recovery-details summary {
+            cursor: pointer;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            user-select: none;
+        }
+        .recovery-details[open] summary {
+            margin-bottom: 0.65rem;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Passkey Manager Modal */
+        .passkey-list {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            margin-bottom: 1rem;
+        }
+        .passkey-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.8rem 1rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+        }
+        .passkey-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+        .passkey-sub {
+            font-size: 0.78rem;
+            color: var(--text-tertiary);
+        }
+
         @media (max-width: 600px) {
             header { padding: 1rem; }
             main { padding: 1rem; }
@@ -654,7 +820,52 @@
 </head>
 <body>
 
-    <header>
+    <!-- Lock Screen -->
+    <div id="lock-screen" class="lock-screen">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-badge">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </div>
+                <h1 style="font-size: 1.35rem; font-weight: 700;">Kopied Vault Locked</h1>
+                <p style="font-size: 0.88rem; color: var(--text-secondary);">All clipboard items and screenshots are encrypted at rest.</p>
+                <div class="auth-user" id="auth-user-pill">Checking Windows session...</div>
+            </div>
+
+            <div id="auth-error" class="auth-error hidden"></div>
+
+            <button type="button" class="btn btn-primary auth-btn hidden" id="btn-unlock-passkey">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+                Unlock with Passkey
+            </button>
+
+            <button type="button" class="btn btn-primary auth-btn hidden" id="btn-unlock-hello">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                Unlock with Windows Hello / PIN
+            </button>
+
+            <div class="auth-divider">or Windows Password</div>
+
+            <form id="password-form" class="auth-form">
+                <input type="password" id="win-password" class="auth-input" placeholder="Windows password" autocomplete="current-password">
+                <button type="submit" class="btn auth-btn" id="btn-unlock-password">Unlock with Password</button>
+            </form>
+
+            <details id="recovery-details" class="recovery-details">
+                <summary>Unlock with Recovery Key</summary>
+                <form id="recovery-form" class="auth-form">
+                    <input type="text" id="recovery-key-input" class="auth-input" placeholder="XXXX-XXXX-XXXX-..." autocomplete="off" spellcheck="false">
+                    <label class="checkbox-row">
+                        <input type="checkbox" id="recovery-rewrap">
+                        Re-bind DPAPI key to current Windows account
+                    </label>
+                    <button type="submit" class="btn auth-btn" id="btn-unlock-recovery">Unlock with Recovery Key</button>
+                </form>
+            </details>
+        </div>
+    </div>
+
+    <header id="app-header" class="hidden">
         <div class="header-top">
             <div class="logo">
                 <svg viewBox="0 0 24 24"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
@@ -664,6 +875,20 @@
                 <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 <input type="text" id="search-input" placeholder="Search text, filenames, or dates..." aria-label="Search">
                 <div class="shortcut-hint">/</div>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="btn" id="btn-passkeys" title="Manage Passkeys">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+                    Passkeys <span class="tab-badge" id="passkey-count-badge">0</span>
+                </button>
+                <button type="button" class="btn" id="btn-export-csv" title="Export decrypted text history as CSV">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    Export CSV
+                </button>
+                <button type="button" class="btn btn-danger" id="btn-lock" title="Lock Vault">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    Lock
+                </button>
             </div>
         </div>
         <div class="filter-tabs" id="filter-tabs">
@@ -675,13 +900,13 @@
         </div>
     </header>
 
-    <div class="stats-bar" id="stats-bar">
+    <div class="stats-bar hidden" id="stats-bar">
         <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg> <span id="stat-total">0 items</span></span>
         <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg> <span id="stat-disk">0 MB</span></span>
         <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> <span id="stat-dates">Loading...</span></span>
     </div>
 
-    <main>
+    <main id="app-main" class="hidden">
         <div class="grid-container" id="grid-container">
             <!-- Cards will be rendered here -->
             <div class="loader-container" id="initial-loader">
@@ -725,15 +950,42 @@
         </button>
     </div>
 
+    <!-- Passkey Manager Modal -->
+    <div class="modal-overlay" id="passkey-modal-overlay">
+        <div class="modal-content" role="dialog" aria-modal="true" style="max-width: 560px;">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span class="kind-tag kind-text">PASSKEYS</span>
+                    <span style="font-weight: 600;">WebAuthn Passkeys</span>
+                </div>
+                <button class="icon-btn" id="passkey-close-btn" title="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="modal-body" style="align-items: stretch;">
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+                    Register a Windows Hello Passkey, hardware security key, or synced device passkey for one-tap unlock at <code>http://localhost:8765</code>.
+                </p>
+                <div class="passkey-list" id="passkey-list"></div>
+                <form id="passkey-register-form" class="auth-form" style="margin-top: 0.5rem;">
+                    <input type="text" id="passkey-label-input" class="auth-input" placeholder="Passkey label (e.g. This PC Windows Hello)" maxlength="64">
+                    <button type="submit" class="btn btn-primary auth-btn" id="btn-add-passkey">
+                        Add Passkey (Windows Hello / Security Key)
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Container -->
     <div class="toast-container" id="toast-container"></div>
 
     <script>
         // Configuration
-        const API_BASE = 'http://127.0.0.1:8765';
+        const API_BASE = window.location.origin;
         const BATCH_SIZE = 30;
         const POLL_INTERVAL = 5000;
-        
+
         // State
         let allItems = [];
         let filteredItems = [];
@@ -745,11 +997,39 @@
         let dataSignature = '';
         let pollingTimer = null;
         let isFetchingItems = false;
-        
+        let isUnlocked = false;
+        let authStatusCache = null;
+
         // DOM Elements
         const elements = {
+            lockScreen: document.getElementById('lock-screen'),
+            appHeader: document.getElementById('app-header'),
+            statsContainer: document.getElementById('stats-bar'),
+            appMain: document.getElementById('app-main'),
+            authUserPill: document.getElementById('auth-user-pill'),
+            authError: document.getElementById('auth-error'),
+            btnUnlockPasskey: document.getElementById('btn-unlock-passkey'),
+            btnUnlockHello: document.getElementById('btn-unlock-hello'),
+            passwordForm: document.getElementById('password-form'),
+            winPasswordInput: document.getElementById('win-password'),
+            btnUnlockPassword: document.getElementById('btn-unlock-password'),
+            recoveryForm: document.getElementById('recovery-form'),
+            recoveryKeyInput: document.getElementById('recovery-key-input'),
+            recoveryRewrap: document.getElementById('recovery-rewrap'),
+            btnPasskeys: document.getElementById('btn-passkeys'),
+            passkeyCountBadge: document.getElementById('passkey-count-badge'),
+            btnExportCsv: document.getElementById('btn-export-csv'),
+            btnLock: document.getElementById('btn-lock'),
+            passkeyModal: {
+                overlay: document.getElementById('passkey-modal-overlay'),
+                closeBtn: document.getElementById('passkey-close-btn'),
+                list: document.getElementById('passkey-list'),
+                form: document.getElementById('passkey-register-form'),
+                labelInput: document.getElementById('passkey-label-input'),
+                addBtn: document.getElementById('btn-add-passkey'),
+            },
             grid: document.getElementById('grid-container'),
-            initialLoader: document.getElementById('initialLoader'),
+            initialLoader: document.getElementById('initial-loader'),
             scrollTrigger: document.getElementById('infinite-scroll-trigger'),
             searchInput: document.getElementById('search-input'),
             filterTabs: document.getElementById('filter-tabs'),
@@ -780,30 +1060,430 @@
             toastContainer: document.getElementById('toast-container')
         };
 
+        // --- Auth & API Transport ---
+        function parseTimestamp(ts) {
+            if (!ts && ts !== 0) return null;
+            if (typeof ts === 'number') {
+                return new Date(ts > 1e12 ? ts : ts * 1000);
+            }
+            const s = String(ts).trim();
+            if (/^\d+(\.\d+)?$/.test(s)) {
+                const n = Number(s);
+                return new Date(n > 1e12 ? n : n * 1000);
+            }
+            // Format: YYYY-MM-DD_HH-MM-SS or YYYY-MM-DD HH:MM:SS or ISO
+            const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[_T ](\d{2})[-:](\d{2})[-:](\d{2})/);
+            if (m) {
+                return new Date(
+                    Number(m[1]), Number(m[2]) - 1, Number(m[3]),
+                    Number(m[4]), Number(m[5]), Number(m[6])
+                );
+            }
+            const d = new Date(s);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        function tsSeconds(ts) {
+            const d = parseTimestamp(ts);
+            return d ? Math.floor(d.getTime() / 1000) : 0;
+        }
+
+        function b64uToBuf(b64u) {
+            const pad = '='.repeat((4 - (b64u.length % 4)) % 4);
+            const b64 = (b64u + pad).replace(/-/g, '+').replace(/_/g, '/');
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return bytes.buffer;
+        }
+
+        function bufToB64u(buf) {
+            const bytes = new Uint8Array(buf);
+            let bin = '';
+            for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        async function apiFetch(path, options = {}, handle401 = true) {
+            const headers = new Headers(options.headers || {});
+            headers.set('X-Kopied-Request', '1');
+            const res = await fetch(`${API_BASE}${path}`, {
+                ...options,
+                headers,
+                credentials: 'same-origin',
+            });
+            if (res.status === 401 && handle401) {
+                enterLockedState('Session locked or expired.');
+            }
+            return res;
+        }
+
+        function showAuthError(msg) {
+            if (!msg) {
+                elements.authError.textContent = '';
+                elements.authError.classList.add('hidden');
+            } else {
+                elements.authError.textContent = msg;
+                elements.authError.classList.remove('hidden');
+            }
+        }
+
+        function updateLockScreenFromStatus(status) {
+            authStatusCache = status;
+            elements.authUserPill.textContent = status.username
+                ? `Windows User: ${status.username}`
+                : 'Windows Local Session';
+            elements.passkeyCountBadge.textContent = String(status.passkey_count || 0);
+
+            const hasWebAuthn = typeof window.PublicKeyCredential !== 'undefined';
+            elements.btnUnlockPasskey.classList.toggle(
+                'hidden',
+                !(hasWebAuthn && (status.passkey_count || 0) > 0)
+            );
+            elements.btnUnlockHello.classList.toggle('hidden', !status.hello_available);
+        }
+
+        function enterLockedState(errorMsg = '') {
+            isUnlocked = false;
+            if (pollingTimer) {
+                clearInterval(pollingTimer);
+                pollingTimer = null;
+            }
+            allItems = [];
+            filteredItems = [];
+            displayedCount = 0;
+            dataSignature = '';
+            elements.grid.innerHTML = '';
+            elements.statsBar.total.textContent = '0 items';
+            elements.statsBar.disk.textContent = '0 MB';
+            elements.statsBar.dates.textContent = 'Locked';
+            closeModal();
+            closePasskeyModal();
+            elements.appHeader.classList.add('hidden');
+            elements.statsContainer.classList.add('hidden');
+            elements.appMain.classList.add('hidden');
+            elements.lockScreen.classList.remove('hidden');
+            elements.winPasswordInput.value = '';
+            elements.recoveryKeyInput.value = '';
+            if (errorMsg) showAuthError(errorMsg);
+            refreshAuthStatus();
+        }
+
+        async function enterUnlockedState() {
+            isUnlocked = true;
+            showAuthError('');
+            elements.winPasswordInput.value = '';
+            elements.recoveryKeyInput.value = '';
+            elements.lockScreen.classList.add('hidden');
+            elements.appHeader.classList.remove('hidden');
+            elements.statsContainer.classList.remove('hidden');
+            elements.appMain.classList.remove('hidden');
+            elements.grid.innerHTML = '<div class="loader-container"><div class="loader"></div></div>';
+
+            await refreshAuthStatus();
+            await fetchStats();
+            await fetchItems(true);
+            if (!pollingTimer) {
+                pollingTimer = setInterval(() => fetchItems(false), POLL_INTERVAL);
+            }
+        }
+
+        async function refreshAuthStatus() {
+            try {
+                const res = await apiFetch('/api/auth/status', {}, false);
+                if (res.ok) {
+                    const st = await res.json();
+                    updateLockScreenFromStatus(st);
+                    return st;
+                }
+            } catch (err) {
+                console.error('Auth status check failed:', err);
+                elements.authUserPill.textContent = 'Backend unreachable';
+            }
+            return null;
+        }
+
+        async function unlockWithHello() {
+            showAuthError('');
+            const btn = elements.btnUnlockHello;
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.textContent = 'Waiting for Windows Hello...';
+            try {
+                const res = await apiFetch('/api/auth/windows-hello', { method: 'POST' }, false);
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    await enterUnlockedState();
+                } else {
+                    showAuthError(data.error || 'Windows Hello verification failed');
+                }
+            } catch (err) {
+                showAuthError('Could not reach Kopied backend');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        }
+
+        async function unlockWithPassword(e) {
+            e.preventDefault();
+            showAuthError('');
+            const password = elements.winPasswordInput.value;
+            if (!password) {
+                showAuthError('Enter your Windows password');
+                return;
+            }
+            elements.btnUnlockPassword.disabled = true;
+            try {
+                const res = await apiFetch('/api/auth/windows-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password }),
+                }, false);
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    await enterUnlockedState();
+                } else {
+                    showAuthError(data.error || 'Invalid Windows password');
+                }
+            } catch (err) {
+                showAuthError('Could not reach Kopied backend');
+            } finally {
+                elements.btnUnlockPassword.disabled = false;
+            }
+        }
+
+        async function unlockWithRecoveryKey(e) {
+            e.preventDefault();
+            showAuthError('');
+            const recovery_key = elements.recoveryKeyInput.value.trim();
+            const rewrap_dpapi = elements.recoveryRewrap.checked;
+            if (!recovery_key) {
+                showAuthError('Enter your recovery key');
+                return;
+            }
+            try {
+                const res = await apiFetch('/api/auth/recovery-key', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ recovery_key, rewrap_dpapi }),
+                }, false);
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    await enterUnlockedState();
+                } else {
+                    showAuthError(data.error || 'Invalid recovery key');
+                }
+            } catch (err) {
+                showAuthError('Could not reach Kopied backend');
+            }
+        }
+
+        async function unlockWithPasskey() {
+            showAuthError('');
+            if (!window.PublicKeyCredential) {
+                showAuthError('Passkeys require http://localhost:8765 in a modern browser');
+                return;
+            }
+            const btn = elements.btnUnlockPasskey;
+            btn.disabled = true;
+            try {
+                const optRes = await apiFetch('/api/auth/passkey/login/options', { method: 'POST' }, false);
+                const opts = await optRes.json();
+                if (!optRes.ok) {
+                    showAuthError(opts.error || 'No passkeys available');
+                    return;
+                }
+                const publicKey = {
+                    ...opts,
+                    challenge: b64uToBuf(opts.challenge),
+                    allowCredentials: (opts.allowCredentials || []).map(c => ({
+                        ...c,
+                        id: b64uToBuf(c.id),
+                    })),
+                };
+                const cred = await navigator.credentials.get({ publicKey });
+                const payload = {
+                    id: cred.id,
+                    clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+                    authenticatorData: bufToB64u(cred.response.authenticatorData),
+                    signature: bufToB64u(cred.response.signature),
+                };
+                const verRes = await apiFetch('/api/auth/passkey/login/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                }, false);
+                const verData = await verRes.json().catch(() => ({}));
+                if (verRes.ok) {
+                    await enterUnlockedState();
+                } else {
+                    showAuthError(verData.error || 'Passkey verification failed');
+                }
+            } catch (err) {
+                showAuthError(err?.message || 'Passkey sign-in canceled');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function lockVault() {
+            try {
+                await apiFetch('/api/auth/lock', { method: 'POST' }, false);
+            } catch (err) {
+                console.error(err);
+            }
+            enterLockedState();
+        }
+
+        // --- Passkey Management ---
+        async function openPasskeyModal() {
+            elements.passkeyModal.overlay.classList.add('active');
+            await loadPasskeyList();
+        }
+
+        function closePasskeyModal() {
+            elements.passkeyModal.overlay.classList.remove('active');
+        }
+
+        async function loadPasskeyList() {
+            const res = await apiFetch('/api/auth/passkeys');
+            if (!res.ok) return;
+            const data = await res.json();
+            const list = data.passkeys || [];
+            elements.passkeyCountBadge.textContent = String(list.length);
+            if (list.length === 0) {
+                elements.passkeyModal.list.innerHTML = '<div style="font-size:0.85rem;color:var(--text-tertiary);">No passkeys registered yet.</div>';
+                return;
+            }
+            elements.passkeyModal.list.innerHTML = '';
+            list.forEach(pk => {
+                const row = document.createElement('div');
+                row.className = 'passkey-item';
+                const algName = pk.alg === -7 ? 'ES256' : pk.alg === -257 ? 'RS256' : String(pk.alg);
+                row.innerHTML = `
+                    <div class="passkey-meta">
+                        <span style="font-weight:500;">${escapeHTML(pk.label || 'Passkey')}</span>
+                        <span class="passkey-sub">${algName} · Uses: ${pk.sign_count || 0} · Added ${escapeHTML((pk.created_at || '').slice(0, 10))}</span>
+                    </div>
+                    <button type="button" class="btn btn-danger" data-del-pk="${escapeHTML(pk.id)}">Remove</button>
+                `;
+                row.querySelector('[data-del-pk]').addEventListener('click', async () => {
+                    const delRes = await apiFetch(`/api/auth/passkeys/${encodeURIComponent(pk.id)}`, { method: 'DELETE' });
+                    if (delRes.ok) {
+                        showToast('Passkey removed');
+                        await loadPasskeyList();
+                        await refreshAuthStatus();
+                    }
+                });
+                elements.passkeyModal.list.appendChild(row);
+            });
+        }
+
+        async function registerPasskey(e) {
+            e.preventDefault();
+            if (!window.PublicKeyCredential) {
+                showToast('WebAuthn requires http://localhost:8765', 'error');
+                return;
+            }
+            const label = elements.passkeyModal.labelInput.value.trim() || 'Windows Passkey';
+            elements.passkeyModal.addBtn.disabled = true;
+            try {
+                const optRes = await apiFetch('/api/auth/passkey/register/options', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ label }),
+                });
+                if (!optRes.ok) {
+                    showToast('Failed to start passkey registration', 'error');
+                    return;
+                }
+                const opts = await optRes.json();
+                const publicKey = {
+                    ...opts,
+                    challenge: b64uToBuf(opts.challenge),
+                    user: { ...opts.user, id: b64uToBuf(opts.user.id) },
+                    excludeCredentials: (opts.excludeCredentials || []).map(c => ({
+                        ...c,
+                        id: b64uToBuf(c.id),
+                    })),
+                };
+                const cred = await navigator.credentials.create({ publicKey });
+                const verRes = await apiFetch('/api/auth/passkey/register/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        label,
+                        clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+                        attestationObject: bufToB64u(cred.response.attestationObject),
+                    }),
+                });
+                const verData = await verRes.json().catch(() => ({}));
+                if (verRes.ok) {
+                    elements.passkeyModal.labelInput.value = '';
+                    showToast('Passkey registered');
+                    await loadPasskeyList();
+                    await refreshAuthStatus();
+                } else {
+                    showToast(verData.error || 'Passkey registration failed', 'error');
+                }
+            } catch (err) {
+                showToast(err?.message || 'Passkey registration canceled', 'error');
+            } finally {
+                elements.passkeyModal.addBtn.disabled = false;
+            }
+        }
+
+        async function exportCsv() {
+            try {
+                const res = await apiFetch('/api/export/csv');
+                if (!res.ok) {
+                    showToast('CSV export failed', 'error');
+                    return;
+                }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'kopied_clipboard_history.csv';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('CSV exported');
+            } catch (err) {
+                showToast('CSV export failed', 'error');
+            }
+        }
+
         // --- Initialization ---
         async function init() {
             setupEventListeners();
-            await fetchStats();
-            await fetchItems(true);
             setupIntersectionObserver();
-            
-            // Start polling
-            pollingTimer = setInterval(() => fetchItems(false), POLL_INTERVAL);
+            const status = await refreshAuthStatus();
+            if (status && status.locked === false) {
+                await enterUnlockedState();
+            } else {
+                enterLockedState();
+            }
         }
 
         // --- API Calls ---
         async function fetchStats() {
+            if (!isUnlocked) return;
             try {
-                const res = await fetch(`${API_BASE}/api/stats`);
+                const res = await apiFetch('/api/stats');
                 if (res.ok) {
                     const stats = await res.json();
                     elements.statsBar.total.textContent = `${stats.total.toLocaleString()} items`;
                     elements.statsBar.disk.textContent = `${stats.disk_usage_mb.toFixed(2)} MB`;
-                    
-                    if (stats.oldest && stats.newest) {
-                        const oldestDate = new Date(stats.oldest * 1000).toLocaleDateString();
-                        const newestDate = new Date(stats.newest * 1000).toLocaleDateString();
-                        elements.statsBar.dates.textContent = oldestDate === newestDate ? oldestDate : `${oldestDate} - ${newestDate}`;
+
+                    const oldestDate = parseTimestamp(stats.oldest);
+                    const newestDate = parseTimestamp(stats.newest);
+                    if (oldestDate && newestDate) {
+                        const oStr = oldestDate.toLocaleDateString();
+                        const nStr = newestDate.toLocaleDateString();
+                        elements.statsBar.dates.textContent = oStr === nStr ? oStr : `${oStr} - ${nStr}`;
                     } else {
                         elements.statsBar.dates.textContent = 'No data';
                     }
@@ -814,29 +1494,20 @@
         }
 
         async function fetchItems(initial = false) {
-            if (isFetchingItems) return;
+            if (!isUnlocked || isFetchingItems) return;
             isFetchingItems = true;
-            
+
             try {
-                const res = await fetch(`${API_BASE}/api/items`);
+                const res = await apiFetch('/api/items');
                 if (res.ok) {
                     const items = await res.json();
-                    
-                    // Check signature
+
                     const newSig = items.length + '_' + (items[0]?.id || '');
                     if (newSig !== dataSignature) {
                         dataSignature = newSig;
-                        const oldItems = allItems;
                         allItems = items;
                         updateBadges();
                         applyFilters(initial);
-                        
-                        // If not initial, check for new items and show toast
-                        if (!initial && oldItems.length > 0 && items.length > 0) {
-                            if (items[0].id !== oldItems[0].id) {
-                                // Just silently update or maybe a small visual queue is handled by render
-                            }
-                        }
                     }
                 }
             } catch (err) {
@@ -855,7 +1526,7 @@
 
         async function fetchTextDetail(id) {
             try {
-                const res = await fetch(`${API_BASE}/api/text_detail?id=${id}`);
+                const res = await apiFetch(`/api/text_detail?id=${encodeURIComponent(id)}`);
                 if (res.ok) {
                     const data = await res.json();
                     return data.content;
@@ -869,14 +1540,12 @@
 
         async function deleteItem(id) {
             try {
-                const res = await fetch(`${API_BASE}/api/items/${id}`, { method: 'DELETE' });
+                const res = await apiFetch(`/api/items/${encodeURIComponent(id)}`, { method: 'DELETE' });
                 if (res.ok) {
-                    // Remove from state
                     allItems = allItems.filter(item => item.id !== id);
                     filteredItems = filteredItems.filter(item => item.id !== id);
                     dataSignature = allItems.length + '_' + (allItems[0]?.id || '');
-                    
-                    // Remove from DOM with animation
+
                     const card = document.querySelector(`.card[data-id="${id}"]`);
                     if (card) {
                         card.style.opacity = '0';
@@ -884,14 +1553,14 @@
                         setTimeout(() => {
                             card.remove();
                             updateBadges();
-                            fetchStats(); // Update stats in bg
+                            fetchStats();
                         }, 300);
                     }
-                    
+
                     if (elements.modal.overlay.classList.contains('active')) {
                         closeModal();
                     }
-                    
+
                     showToast('Item deleted');
                 } else {
                     showToast('Failed to delete item', 'error');
@@ -905,8 +1574,7 @@
         // --- Core Logic ---
         function applyFilters(resetView = true) {
             let result = allItems;
-            
-            // Apply Tab Filter
+
             if (currentFilter !== 'all') {
                 if (currentFilter === 'favorites') {
                     result = result.filter(item => favorites.has(item.id));
@@ -914,22 +1582,20 @@
                     result = result.filter(item => item.kind === currentFilter);
                 }
             }
-            
-            // Apply Search Filter
+
             if (searchQuery) {
                 const query = searchQuery.toLowerCase();
                 result = result.filter(item => {
                     if (item.preview && item.preview.toLowerCase().includes(query)) return true;
                     if (item.filename && item.filename.toLowerCase().includes(query)) return true;
-                    // Format date for searching
-                    const dateStr = new Date(item.timestamp * 1000).toLocaleDateString().toLowerCase();
-                    if (dateStr.includes(query)) return true;
+                    const d = parseTimestamp(item.timestamp);
+                    if (d && d.toLocaleDateString().toLowerCase().includes(query)) return true;
                     return false;
                 });
             }
-            
+
             filteredItems = result;
-            
+
             if (resetView) {
                 displayedCount = 0;
                 elements.grid.innerHTML = '';
@@ -942,16 +1608,11 @@
                 } else {
                     renderNextBatch();
                 }
-            } else {
-                // Non-reset view (polling update)
-                // Naive approach for simplicity: just re-render fully if we are at top, otherwise leave it.
-                // A robust approach would diff the DOM, but re-rendering top is safer for this scope.
-                if (window.scrollY < 100) {
-                    const currentDisplayed = displayedCount;
-                    displayedCount = 0;
-                    elements.grid.innerHTML = '';
-                    renderBatch(Math.max(currentDisplayed, BATCH_SIZE));
-                }
+            } else if (window.scrollY < 100) {
+                const currentDisplayed = displayedCount;
+                displayedCount = 0;
+                elements.grid.innerHTML = '';
+                renderBatch(Math.max(currentDisplayed, BATCH_SIZE));
             }
         }
 
@@ -967,17 +1628,15 @@
         function renderNextBatch() {
             renderBatch(BATCH_SIZE);
         }
-        
+
         function renderBatch(size) {
             const fragment = document.createDocumentFragment();
             const endIndex = Math.min(displayedCount + size, filteredItems.length);
-            
+
             let lastDateStr = displayedCount > 0 ? getDateGroupString(filteredItems[displayedCount - 1].timestamp) : null;
-            
+
             for (let i = displayedCount; i < endIndex; i++) {
                 const item = filteredItems[i];
-                
-                // Check if we need a date header
                 const currentDateStr = getDateGroupString(item.timestamp);
                 if (currentDateStr !== lastDateStr) {
                     const header = document.createElement('div');
@@ -986,42 +1645,42 @@
                     fragment.appendChild(header);
                     lastDateStr = currentDateStr;
                 }
-                
+
                 fragment.appendChild(createCard(item, i));
             }
-            
+
             elements.grid.appendChild(fragment);
             displayedCount = endIndex;
         }
 
         function createCard(item, index) {
             const card = document.createElement('div');
-            card.className = `card ${Date.now() / 1000 - item.timestamp < 10 ? 'new-item' : ''}`;
+            const sec = tsSeconds(item.timestamp);
+            card.className = `card ${sec && (Date.now() / 1000 - sec < 10) ? 'new-item' : ''}`;
             card.dataset.id = item.id;
             card.dataset.index = index;
-            // Delay animation slightly based on index in current batch
             card.style.animationDelay = `${(index % BATCH_SIZE) * 0.03}s`;
-            
+
             const isFav = favorites.has(item.id);
             const timeStr = timeAgo(item.timestamp);
-            const fullDate = new Date(item.timestamp * 1000).toLocaleString();
-            
+            const dt = parseTimestamp(item.timestamp);
+            const fullDate = dt ? dt.toLocaleString() : String(item.timestamp || '');
+
             const kindClass = `kind-${item.kind}`;
-            
+
             let contentHtml = '';
             let footerStatsHtml = '';
-            
+
             if (item.kind === 'text') {
                 const highlightedPreview = highlightText(item.preview);
                 contentHtml = `<div class="text-preview ${item.is_truncated ? 'truncated' : ''}">${highlightedPreview}</div>`;
                 footerStatsHtml = `${item.char_count ? item.char_count.toLocaleString() : 0} chars`;
             } else {
-                const mediaUrl = `${API_BASE}/api/media?path=${encodeURIComponent(item.path)}`;
+                const mediaUrl = `${API_BASE}/api/media?id=${encodeURIComponent(item.id)}`;
                 contentHtml = `
                     <img src="${mediaUrl}" alt="preview" class="image-preview" loading="lazy">
                     <div class="file-info">${highlightText(item.filename || 'image')}</div>
                 `;
-                // Maybe resolution or size if available, fallback to empty
                 footerStatsHtml = `Image`;
             }
             
@@ -1064,11 +1723,11 @@
         // --- Actions ---
         async function handleCardAction(e, action, item, index) {
             e.stopPropagation();
-            
+
             if (action === 'open') {
                 openModal(index);
             } else if (action === 'copy') {
-                await copyItem(item);
+                await copyItem(item, e.currentTarget);
             } else if (action === 'fav') {
                 toggleFavorite(item.id, e.currentTarget);
             } else if (action === 'delete') {
@@ -1078,44 +1737,44 @@
             }
         }
 
-        async function copyItem(item) {
+        async function copyItem(item, btnEl = null) {
             try {
                 if (item.kind === 'text') {
                     let textToCopy = item.preview;
                     if (item.is_truncated) {
-                        const btn = event.currentTarget;
-                        const originalText = btn.innerHTML;
-                        btn.innerHTML = '<div class="loader" style="width:14px;height:14px;border-width:2px"></div>';
+                        const originalText = btnEl ? btnEl.innerHTML : null;
+                        if (btnEl) btnEl.innerHTML = '<div class="loader" style="width:14px;height:14px;border-width:2px"></div>';
                         textToCopy = await fetchTextDetail(item.id);
-                        btn.innerHTML = originalText;
+                        if (btnEl && originalText !== null) btnEl.innerHTML = originalText;
                     }
                     if (textToCopy) {
                         await navigator.clipboard.writeText(textToCopy);
                         showToast('Text copied to clipboard');
                     }
                 } else {
-                    const btn = event.currentTarget;
-                    const originalText = btn.innerHTML;
-                    btn.innerHTML = '<div class="loader" style="width:14px;height:14px;border-width:2px"></div>';
-                    
-                    const mediaUrl = `${API_BASE}/api/media?path=${encodeURIComponent(item.path)}`;
-                    const response = await fetch(mediaUrl);
+                    const originalText = btnEl ? btnEl.innerHTML : null;
+                    if (btnEl) btnEl.innerHTML = '<div class="loader" style="width:14px;height:14px;border-width:2px"></div>';
+
+                    const mediaUrl = `${API_BASE}/api/media?id=${encodeURIComponent(item.id)}`;
+                    const response = await apiFetch(mediaUrl.replace(API_BASE, ''));
+                    if (!response.ok) {
+                        if (btnEl && originalText !== null) btnEl.innerHTML = originalText;
+                        showToast('Failed to decrypt image', 'error');
+                        return;
+                    }
                     const blob = await response.blob();
-                    
-                    // Determine correct mime type based on extension or fallback to png
+
                     let mimeType = blob.type;
                     if (!mimeType || mimeType === 'application/octet-stream') {
                         mimeType = item.filename?.toLowerCase().endsWith('.jpg') ? 'image/jpeg' : 'image/png';
                     }
-                    
-                    // Create a new blob with the explicit mime type for clipboard
+
                     const clipboardBlob = new Blob([blob], { type: mimeType });
-                    
                     await navigator.clipboard.write([
                         new ClipboardItem({ [mimeType]: clipboardBlob })
                     ]);
-                    
-                    btn.innerHTML = originalText;
+
+                    if (btnEl && originalText !== null) btnEl.innerHTML = originalText;
                     showToast('Image copied to clipboard');
                 }
             } catch (err) {
@@ -1140,15 +1799,13 @@
             }
             localStorage.setItem('kopied_favorites', JSON.stringify([...favorites]));
             updateBadges();
-            
-            // If we are currently filtering by favorites, remove the card dynamically
+
             if (currentFilter === 'favorites' && !favorites.has(id)) {
                 const card = document.querySelector(`.card[data-id="${id}"]`);
                 if (card) {
                     card.style.opacity = '0';
                     setTimeout(() => card.remove(), 300);
                 }
-                // Update filteredItems array to keep sync for modal prev/next
                 filteredItems = filteredItems.filter(i => i.id !== id);
             }
         }
@@ -1156,40 +1813,37 @@
         // --- Modal ---
         async function openModal(index) {
             if (index < 0 || index >= filteredItems.length) return;
-            
+
             currentModalIndex = index;
             const item = filteredItems[index];
-            
-            // Update Header
+
             elements.modal.kindTag.textContent = item.kind;
             elements.modal.kindTag.className = `kind-tag kind-${item.kind}`;
-            elements.modal.timestamp.textContent = `${new Date(item.timestamp * 1000).toLocaleString()}`;
-            
+            const dt = parseTimestamp(item.timestamp);
+            elements.modal.timestamp.textContent = dt ? dt.toLocaleString() : String(item.timestamp || '');
+
             const isFav = favorites.has(item.id);
             elements.modal.favBtn.classList.toggle('active', isFav);
             elements.modal.favBtn.querySelector('svg').setAttribute('fill', isFav ? 'currentColor' : 'none');
-            
-            // Update Body
+
             elements.modal.body.innerHTML = '<div class="loader" style="margin-top: 2rem;"></div>';
             elements.modal.footer.innerHTML = '';
-            
+
             elements.modal.overlay.classList.add('active');
-            document.body.style.overflow = 'hidden'; // Prevent bg scrolling
-            
-            // Navigation state
+            document.body.style.overflow = 'hidden';
+
             elements.modal.prevBtn.style.opacity = index > 0 ? '1' : '0.3';
             elements.modal.prevBtn.style.pointerEvents = index > 0 ? 'auto' : 'none';
             elements.modal.nextBtn.style.opacity = index < filteredItems.length - 1 ? '1' : '0.3';
             elements.modal.nextBtn.style.pointerEvents = index < filteredItems.length - 1 ? 'auto' : 'none';
-            
-            // Render Content
+
             if (item.kind === 'text') {
                 let text = item.preview;
                 if (item.is_truncated) {
                     text = await fetchTextDetail(item.id) || text;
                 }
                 elements.modal.body.innerHTML = `<div class="modal-text-content">${escapeHTML(text)}</div>`;
-                
+
                 elements.modal.footer.innerHTML = `
                     <button class="btn btn-primary" id="modal-action-btn">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -1197,11 +1851,11 @@
                     </button>
                 `;
             } else {
-                const mediaUrl = `${API_BASE}/api/media?path=${encodeURIComponent(item.path)}`;
+                const mediaUrl = `${API_BASE}/api/media?id=${encodeURIComponent(item.id)}`;
                 elements.modal.body.innerHTML = `<img src="${mediaUrl}" alt="Full size" class="modal-image-content">`;
-                
+
                 elements.modal.footer.innerHTML = `
-                    <a href="${mediaUrl}" download="${item.filename}" class="btn" style="text-decoration: none;">
+                    <a href="${mediaUrl}" download="${escapeHTML(item.filename || 'image.png')}" class="btn" style="text-decoration: none;">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                         Download
                     </a>
@@ -1211,19 +1865,16 @@
                     </button>
                 `;
             }
-            
-            // Attach footer action event
+
             const actionBtn = document.getElementById('modal-action-btn');
             if (actionBtn) {
                 actionBtn.addEventListener('click', () => {
-                    copyItem(item);
+                    copyItem(item, actionBtn);
                 });
             }
-            
-            // Update Fav button event specifically for modal
+
             elements.modal.favBtn.onclick = () => {
                 toggleFavorite(item.id, elements.modal.favBtn);
-                // Sync the card in background
                 const cardFav = document.querySelector(`.card[data-id="${item.id}"] .favorite`);
                 if (cardFav) {
                     const nowFav = favorites.has(item.id);
@@ -1241,18 +1892,32 @@
 
         // --- Helpers ---
         function setupEventListeners() {
+            // Auth & Header actions
+            elements.btnUnlockPasskey.addEventListener('click', unlockWithPasskey);
+            elements.btnUnlockHello.addEventListener('click', unlockWithHello);
+            elements.passwordForm.addEventListener('submit', unlockWithPassword);
+            elements.recoveryForm.addEventListener('submit', unlockWithRecoveryKey);
+            elements.btnLock.addEventListener('click', lockVault);
+            elements.btnExportCsv.addEventListener('click', exportCsv);
+            elements.btnPasskeys.addEventListener('click', openPasskeyModal);
+            elements.passkeyModal.closeBtn.addEventListener('click', closePasskeyModal);
+            elements.passkeyModal.overlay.addEventListener('click', (e) => {
+                if (e.target === elements.passkeyModal.overlay) closePasskeyModal();
+            });
+            elements.passkeyModal.form.addEventListener('submit', registerPasskey);
+
             // Tabs
             elements.filterTabs.addEventListener('click', (e) => {
                 const tab = e.target.closest('.tab');
                 if (!tab) return;
-                
+
                 document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
-                
+
                 currentFilter = tab.dataset.filter;
                 applyFilters();
             });
-            
+
             // Search Debounce
             let timeout = null;
             elements.searchInput.addEventListener('input', (e) => {
@@ -1262,22 +1927,25 @@
                     applyFilters();
                 }, 300);
             });
-            
+
             // Keyboard Shortcuts
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    if (elements.modal.overlay.classList.contains('active')) {
+                    if (elements.passkeyModal.overlay.classList.contains('active')) {
+                        closePasskeyModal();
+                    } else if (elements.modal.overlay.classList.contains('active')) {
                         closeModal();
                     } else if (document.activeElement === elements.searchInput) {
                         elements.searchInput.blur();
                     }
                 }
-                
-                if (e.key === '/' && document.activeElement !== elements.searchInput) {
+
+                const tag = document.activeElement?.tagName;
+                if (e.key === '/' && isUnlocked && tag !== 'INPUT' && tag !== 'TEXTAREA') {
                     e.preventDefault();
                     elements.searchInput.focus();
                 }
-                
+
                 if (elements.modal.overlay.classList.contains('active')) {
                     if (e.key === 'ArrowRight') {
                         openModal(currentModalIndex + 1);
@@ -1286,7 +1954,7 @@
                     }
                 }
             });
-            
+
             // Modal Navigation Clicks
             elements.modal.prevBtn.addEventListener('click', () => openModal(currentModalIndex - 1));
             elements.modal.nextBtn.addEventListener('click', () => openModal(currentModalIndex + 1));
@@ -1298,29 +1966,28 @@
 
         function setupIntersectionObserver() {
             const observer = new IntersectionObserver((entries) => {
-                if (entries[0].isIntersecting && displayedCount < filteredItems.length) {
+                if (isUnlocked && entries[0].isIntersecting && displayedCount < filteredItems.length) {
                     renderNextBatch();
                 }
             }, { rootMargin: '200px' });
-            
+
             observer.observe(elements.scrollTrigger);
         }
 
         function showToast(message, type = 'success') {
             const toast = document.createElement('div');
             toast.className = `toast ${type}`;
-            
-            const icon = type === 'success' 
+
+            const icon = type === 'success'
                 ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>'
                 : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
-                
+
             toast.innerHTML = `${icon} <span>${message}</span>`;
-            
+
             elements.toastContainer.appendChild(toast);
-            
-            // Trigger animation
+
             setTimeout(() => toast.classList.add('show'), 10);
-            
+
             setTimeout(() => {
                 toast.classList.remove('show');
                 toast.classList.add('fade-out');
@@ -1329,8 +1996,10 @@
         }
 
         function timeAgo(timestamp) {
-            const seconds = Math.floor(Date.now() / 1000 - timestamp);
-            
+            const sec = tsSeconds(timestamp);
+            if (!sec) return '';
+            const seconds = Math.max(0, Math.floor(Date.now() / 1000 - sec));
+
             let interval = seconds / 31536000;
             if (interval > 1) return Math.floor(interval) + " years ago";
             interval = seconds / 2592000;
@@ -1343,13 +2012,14 @@
             if (interval >= 1) return Math.floor(interval) + " minutes ago";
             return "Just now";
         }
-        
+
         function getDateGroupString(timestamp) {
-            const date = new Date(timestamp * 1000);
+            const date = parseTimestamp(timestamp);
+            if (!date) return 'Unknown Date';
             const today = new Date();
             const yesterday = new Date(today);
             yesterday.setDate(yesterday.getDate() - 1);
-            
+
             if (date.toDateString() === today.toDateString()) {
                 return "Today";
             } else if (date.toDateString() === yesterday.toDateString()) {
