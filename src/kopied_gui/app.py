@@ -6,6 +6,7 @@ import argparse
 import ctypes
 import json
 import sys
+from pathlib import Path
 from typing import Optional
 
 from PySide6.QtCore import QEvent, QObject, QTimer, Qt, Signal
@@ -46,10 +47,49 @@ from kopied_gui.theme import apply_kopied_theme
 from kopied_gui.vault_view import VaultBrowserView
 
 SETTINGS_KEY = "gui_settings_json"
+STARTUP_RUN_SUBKEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+STARTUP_VALUE_NAME = "KopiedTray"
 IDLE_CHOICES = [1, 5, 15, 30, 60]
 WM_HOTKEY = 0x0312
 HOTKEY_ID = 0x4B50
 MOD_CONTROL, MOD_ALT, MOD_NOREPEAT = 0x2, 0x1, 0x4000
+
+
+def _startup_command() -> str:
+    if getattr(sys, "frozen", False):
+        return f'"{Path(sys.executable).resolve()}" --minimized'
+    pyw = Path(sys.executable).with_name("pythonw.exe")
+    exe = pyw if pyw.exists() else Path(sys.executable)
+    return f'"{exe}" -m kopied_gui.app --minimized'
+
+
+def is_startup_enabled() -> bool:
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, STARTUP_RUN_SUBKEY, 0, winreg.KEY_READ) as key:
+            val, _ = winreg.QueryValueEx(key, STARTUP_VALUE_NAME)
+            return bool(str(val).strip())
+    except OSError:
+        return False
+
+
+def set_startup_enabled(enabled: bool) -> None:
+    import winreg
+
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, STARTUP_RUN_SUBKEY) as key:
+        if enabled:
+            winreg.SetValueEx(key, STARTUP_VALUE_NAME, 0, winreg.REG_SZ, _startup_command())
+            if getattr(sys, "frozen", False):
+                cap_exe = Path(sys.executable).resolve().with_name("KopiedCapture.exe")
+                if cap_exe.exists():
+                    winreg.SetValueEx(key, "KopiedCapture", 0, winreg.REG_SZ, f'"{cap_exe}"')
+        else:
+            for name in (STARTUP_VALUE_NAME, "KopiedCapture"):
+                try:
+                    winreg.DeleteValue(key, name)
+                except FileNotFoundError:
+                    pass
 
 
 class _IdleFilter(QObject):
@@ -70,13 +110,15 @@ class SettingsView(QWidget):
         super().__init__()
         self._w = window
         lay = QVBoxLayout(self)
-        g = QGroupBox("Privacy & locking")
+        g = QGroupBox("Startup, privacy & locking")
         f = QFormLayout(g)
+        self.chk_startup = QCheckBox("Run Kopied automatically at Windows startup")
         self.chk_capture = QCheckBox("Hide Kopied from screenshots and screen sharing")
         self.cmb_idle = QComboBox()
         for m in IDLE_CHOICES:
             self.cmb_idle.addItem(f"{m} min", m)
         self.chk_html = QCheckBox("Record the source URL of copied web content")
+        f.addRow(self.chk_startup)
         f.addRow(self.chk_capture)
         f.addRow("Auto-lock after idle", self.cmb_idle)
         f.addRow(self.chk_html)
@@ -107,16 +149,27 @@ class SettingsView(QWidget):
 
         for w in (self.chk_capture, self.chk_html):
             w.toggled.connect(self._emit)
+        self.chk_startup.toggled.connect(self._toggle_startup)
         self.cmb_idle.currentIndexChanged.connect(self._emit)
 
     def load(self, s: dict) -> None:
-        for w in (self.chk_capture, self.chk_html, self.cmb_idle):
+        for w in (self.chk_startup, self.chk_capture, self.chk_html, self.cmb_idle):
             w.blockSignals(True)
+        self.chk_startup.setChecked(is_startup_enabled())
         self.chk_capture.setChecked(bool(s.get("capture_exclusion", True)))
         self.chk_html.setChecked(bool(s.get("html_source_url", False)))
         self.cmb_idle.setCurrentIndex(max(0, self.cmb_idle.findData(int(s.get("idle_minutes", 15)))))
-        for w in (self.chk_capture, self.chk_html, self.cmb_idle):
+        for w in (self.chk_startup, self.chk_capture, self.chk_html, self.cmb_idle):
             w.blockSignals(False)
+
+    def _toggle_startup(self, checked: bool) -> None:
+        try:
+            set_startup_enabled(checked)
+        except Exception as exc:
+            QMessageBox.warning(self, "Startup", f"Could not update startup setting: {exc.__class__.__name__}")
+            self.chk_startup.blockSignals(True)
+            self.chk_startup.setChecked(is_startup_enabled())
+            self.chk_startup.blockSignals(False)
 
     def values(self) -> dict:
         return {
@@ -193,7 +246,7 @@ class KopiedMainWindow(QMainWindow):
         self.settings_view.changed.connect(self._settings_changed)
         self.management_view.dataMutated.connect(self.vault_view.refresh_items)
         self.vault_view.itemsChanged.connect(lambda: None)
-        self.tabs.addTab(self.vault_view, "Vault")
+        self.tabs.addTab(self.vault_view, "Archive")
         self.tabs.addTab(self.management_view, "Management && AI")
         self.tabs.addTab(self.settings_view, "Settings")
         wl.addWidget(self.tabs)
@@ -255,6 +308,7 @@ class KopiedMainWindow(QMainWindow):
         self._session = session
         self.vault_view.load_unlocked_session(session)
         self.management_view.load_unlocked_session(session)
+        self.tabs.setCurrentIndex(0)
         self.stack.setCurrentIndex(1)
         self._capture_filter.refresh_all()
         self._reset_idle()

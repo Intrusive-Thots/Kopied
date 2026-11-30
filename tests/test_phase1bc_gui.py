@@ -381,5 +381,24 @@ class TestNoTempPlaintext(GuiCase):
             self.assertNotIn(SEED.encode(), data, str(p))
 
 
+class TestArchiveAndCopyOut(GuiCase):
+    def test_archive_tab_is_first_and_selected_on_unlock(self):
+        self.assertEqual(self.win.tabs.tabText(0), "Archive")
+        self.win.tabs.setCurrentIndex(1)
+        self.unlock()
+        self.assertEqual(self.win.tabs.currentIndex(), 0)
+
+    def test_selecting_item_enables_copy_to_clipboard_and_shows_feedback(self):
+        self.unlock()
+        vv = self.win.vault_view
+        self.assertEqual(vv.btn_copy.text(), "Copy to Clipboard")
+        self.assertFalse(vv.btn_copy.isEnabled())
+        ix = vv.model.index(0)
+        vv.list.setCurrentIndex(ix)
+        self.assertTrue(vv.btn_copy.isEnabled())
+        vv._copy()
+        self.assertEqual(vv.btn_copy.text(), "✓ Copied!")
+
+
 if __name__ == "__main__":
     unittest.main()

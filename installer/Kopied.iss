@@ -39,6 +39,7 @@ Name: "{userdesktop}\Kopied"; Filename: "{app}\Kopied.exe"; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KopiedTray"; ValueData: """{app}\Kopied.exe"" --minimized"; Flags: uninsdeletevalue; Tasks: traystartup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KopiedCapture"; ValueData: """{app}\KopiedCapture.exe"""; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\Kopied.exe"; Description: "Launch Kopied Vault"; Flags: nowait postinstall skipifsilent

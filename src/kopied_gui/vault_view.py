@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListView,
+    QMenu,
     QPlainTextEdit,
     QPushButton,
     QSplitter,
@@ -219,6 +220,9 @@ class VaultBrowserView(QWidget):
         self.list.setItemDelegate(ItemDelegate(self._thumbs, self.list))
         self.list.setUniformItemSizes(True)
         self.list.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.list.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self._on_list_context_menu)
+        self.list.doubleClicked.connect(lambda _ix: self._copy())
         self.list.selectionModel().currentChanged.connect(self._on_current)
         self.list.verticalScrollBar().valueChanged.connect(self._on_scroll)
         ll.addWidget(self.list)
@@ -242,7 +246,9 @@ class VaultBrowserView(QWidget):
         self.tags_edit.editingFinished.connect(self._save_tags)
         rl.addWidget(self.tags_edit)
         row = QHBoxLayout()
-        self.btn_copy = QPushButton("Copy")
+        self.btn_copy = QPushButton("Copy to Clipboard")
+        self.btn_copy.setObjectName("primary")
+        self.btn_copy.setToolTip("Copy selected item to clipboard so you can paste it again (Ctrl+C or double-click)")
         self.btn_fav = QPushButton("★ Favorite")
         self.btn_export = QPushButton("Export file…")
         self.btn_trash = QPushButton("Move to Trash")
@@ -256,7 +262,11 @@ class VaultBrowserView(QWidget):
         rl.addLayout(row)
         split.addWidget(right)
         split.setSizes([560, 460])
+        self._copy_feedback_timer = QTimer(self)
+        self._copy_feedback_timer.setSingleShot(True)
+        self._copy_feedback_timer.timeout.connect(lambda: self.btn_copy.setText("Copy to Clipboard"))
         QShortcut(QKeySequence("Ctrl+F"), self, activated=self.search.setFocus)
+        QShortcut(QKeySequence("Ctrl+C"), self.list, context=Qt.WidgetWithChildrenShortcut, activated=self._copy)
         self._set_actions_enabled(False)
 
     # -- session lifecycle ---------------------------------------------
@@ -397,6 +407,29 @@ class VaultBrowserView(QWidget):
             copy_from_vault_safely(text=self._current["text"], parent_qobject=self)
         else:
             copy_from_vault_safely(png_bytes=self._payload(), parent_qobject=self)
+        self.btn_copy.setText("✓ Copied!")
+        self._copy_feedback_timer.start(1500)
+
+    def _on_list_context_menu(self, pos) -> None:
+        ix = self.list.indexAt(pos)
+        if not ix.isValid():
+            return
+        self.list.setCurrentIndex(ix)
+        menu = QMenu(self)
+        act_copy = menu.addAction("Copy to Clipboard (Ctrl+C)")
+        act_fav = menu.addAction("★ Toggle Favorite")
+        act_export = menu.addAction("Export file…")
+        menu.addSeparator()
+        act_trash = menu.addAction("Move to Trash")
+        chosen = menu.exec(self.list.viewport().mapToGlobal(pos))
+        if chosen == act_copy:
+            self._copy()
+        elif chosen == act_fav:
+            self._toggle_fav()
+        elif chosen == act_export:
+            self._export()
+        elif chosen == act_trash:
+            self._trash()
 
     def _persist_user_meta(self) -> None:
         it = self._current
