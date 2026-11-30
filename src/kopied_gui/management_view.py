@@ -107,7 +107,7 @@ class ManagementView(QWidget):
         split.addWidget(side)
 
         center = QWidget()
-        center.setMinimumWidth(460)
+        center.setMinimumWidth(380)
         cl = QVBoxLayout(center)
         cl.setContentsMargins(8, 10, 8, 10)
         cl.setSpacing(8)
@@ -188,7 +188,7 @@ class ManagementView(QWidget):
         split.addWidget(center)
 
         self.ai_pane = AISmartManagePane(paths, db, self)
-        self.ai_pane.setMinimumWidth(300)
+        self.ai_pane.setMinimumWidth(260)
         self.ai_pane.set_unlocked_items_supplier(self.get_unlocked_items_for_ai)
         self.ai_pane.reviewResultsReady.connect(self.apply_ai_review_result)
         split.addWidget(self.ai_pane)

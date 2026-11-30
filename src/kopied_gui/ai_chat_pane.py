@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 from typing import Any, Callable, Optional
 
@@ -43,9 +44,9 @@ DEFAULT_URLS = {
     "custom_openai": "https://openrouter.ai/api",
 }
 CHIPS = [
-    ("Search for all possible passwords & keys", "search for all possible passwords that are saved here"),
-    ("Find clutter & duplicates", "find clutter and duplicate items"),
-    ("Find large unpinned images", "find large images that are not favorited"),
+    ("Find passwords & keys", "search for all possible passwords that are saved here"),
+    ("Clutter & duplicates", "find clutter and duplicate items"),
+    ("Large unpinned images", "find large images that are not favorited"),
 ]
 _BLOCKED_SCHEMES = {"http", "https", "ftp", "file", "qrc"}
 
@@ -142,16 +143,22 @@ class AISmartManagePane(QWidget):
         lay.setSpacing(8)
         head = QHBoxLayout()
         t = QLabel("Smart-Manage")
-        t.setObjectName("title")
+        t.setStyleSheet("font-size: 16px; font-weight: 600; color: #f8fafc;")
         head.addWidget(t)
         head.addStretch(1)
-        self.badge = QLabel("")
-        head.addWidget(self.badge)
         cfg_btn = QPushButton("Configure AI…")
         cfg_btn.clicked.connect(self.open_config)
         head.addWidget(cfg_btn)
         lay.addLayout(head)
-        chips = QHBoxLayout()
+
+        badge_row = QHBoxLayout()
+        self.badge = QLabel("")
+        badge_row.addWidget(self.badge)
+        badge_row.addStretch(1)
+        lay.addLayout(badge_row)
+
+        chips = QVBoxLayout()
+        chips.setSpacing(5)
         for label, q in CHIPS:
             b = QPushButton(label)
             b.setObjectName("pill")
@@ -206,9 +213,9 @@ class AISmartManagePane(QWidget):
     def _refresh_badge(self) -> None:
         mode = self.privacy_mode()
         text, obj = {
-            "offline": ("OFFLINE LOCAL SCANNER", "pill_info"),
-            "local_context": ("LOCAL LOOPBACK", "pill_ok"),
-            "cloud_redacted": ("STRICT CLOUD REDACTED", "pill_warn"),
+            "offline": ("Offline Local Scanner", "pill_info"),
+            "local_context": ("Local Loopback", "pill_ok"),
+            "cloud_redacted": ("Cloud (Redacted)", "pill_warn"),
         }[mode]
         self.badge.setText(text)
         self.badge.setObjectName(obj)
@@ -232,7 +239,10 @@ class AISmartManagePane(QWidget):
 
     def _show(self, query: str, result: SmartManageTurnResult) -> None:
         safe = sanitize_assistant_markdown(result.assistant_reply_markdown_safe)
-        self.transcript.append(f"**You:** {query}\n\n**Kopied:** {safe}\n\n---")
+        self.transcript.append(
+            f"<p><b>You:</b> {html.escape(query)}</p>"
+            f"<p><b>Kopied:</b> {html.escape(safe)}</p><hr>"
+        )
         self.reviewResultsReady.emit(result)
 
     def submit(self, query: str) -> None:
