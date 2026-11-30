@@ -64,10 +64,13 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host "[2/5] Running full unit test suite (fail-closed on 0 tests)..." -ForegroundColor Cyan
 Push-Location $RepoRoot
+$PrevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 try {
     $TestOutput = & $PythonExe -m unittest discover -s $TestsDir -v 2>&1
     $TestExit = $LASTEXITCODE
 } finally {
+    $ErrorActionPreference = $PrevEap
     Pop-Location
 }
 $TestOutput | ForEach-Object { Write-Host $_ }
@@ -104,7 +107,7 @@ Write-Host "Scanned $($LogFiles.Count) log file(s): zero leaked token patterns f
 Write-Host "[4/5] Building PyInstaller --onedir bundle..." -ForegroundColor Cyan
 Push-Location (Join-Path $RepoRoot "build")
 try {
-    & $PythonExe -m PyInstaller --clean -y $SpecPath
+    & $PythonExe -m PyInstaller --clean -y --distpath (Join-Path $RepoRoot "dist") --workpath (Join-Path $RepoRoot "build\_pyinstaller_work") $SpecPath
     if ($LASTEXITCODE -ne 0) {
         throw "PyInstaller build failed with exit code $LASTEXITCODE."
     }
