@@ -335,6 +335,12 @@ class TestExportAndClipboard(GuiCase):
         # Use ctypes for clipboard verification (avoids pywin32 thread-ownership issues)
         user32 = ctypes.windll.user32
         kernel32 = ctypes.windll.kernel32
+        user32.GetClipboardData.argtypes = [ctypes.wintypes.UINT]
+        user32.GetClipboardData.restype = ctypes.c_void_p
+        kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+        kernel32.GlobalLock.restype = ctypes.c_void_p
+        kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+        kernel32.GlobalUnlock.restype = ctypes.wintypes.BOOL
         CF_UNICODETEXT = 13
         opened = False
         for _ in range(10):
