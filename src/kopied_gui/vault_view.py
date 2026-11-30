@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QSplitter,
+    QStyle,
     QStyledItemDelegate,
     QVBoxLayout,
     QWidget,
@@ -143,11 +144,12 @@ class ItemDelegate(QStyledItemDelegate):
     def paint(self, p: QPainter, option, index) -> None:
         it = index.data(ROLE_ITEM)
         p.save()
-        r = option.rect.adjusted(4, 3, -4, -3)
-        sel = bool(option.state & 0x8000)  # State_Selected
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor("#1d4ed8") if sel else QColor("#111827"))
-        p.drawRoundedRect(r, 8, 8)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        r = option.rect.adjusted(6, 3, -6, -3)
+        sel = bool(option.state & QStyle.State_Selected)
+        p.setPen(QColor("#14b8a6") if sel else QColor("#1e293b"))
+        p.setBrush(QColor("#134e4a") if sel else QColor("#11161f"))
+        p.drawRoundedRect(r, 10, 10)
         x = r.left() + 8
         th = self._thumbs.get(it["item_id"])
         box = QRect(x, r.top() + 6, 80, r.height() - 12)
@@ -156,18 +158,19 @@ class ItemDelegate(QStyledItemDelegate):
             p.drawPixmap(box.left() + (box.width() - s.width()) // 2, box.top() + (box.height() - s.height()) // 2, s)
         else:
             badge = {"text": "TXT", "image": "IMG", "screenshot": "SNIP"}.get(it["kind"], "?")
-            p.setBrush(QColor("#1f2937"))
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor("#161d29"))
             p.drawRoundedRect(box, 6, 6)
-            p.setPen(QColor("#9ca3af"))
+            p.setPen(QColor("#94a3b8"))
             p.drawText(box, Qt.AlignCenter, badge)
         tx = box.right() + 12
-        p.setPen(QColor("#f3f4f6"))
+        p.setPen(QColor("#f8fafc"))
         f = QFont(option.font)
         f.setPointSize(10)
         p.setFont(f)
         line = ("★ " if it["fav"] else "") + it["preview"]
         p.drawText(QRect(tx, r.top() + 6, r.right() - tx - 8, 24), Qt.AlignVCenter | Qt.TextSingleLine, p.fontMetrics().elidedText(line, Qt.ElideRight, r.right() - tx - 8))
-        p.setPen(QColor("#9ca3af"))
+        p.setPen(QColor("#94a3b8"))
         f.setPointSize(8)
         p.setFont(f)
         meta = it["created_at_utc"][:19].replace("T", " ") + " UTC"
@@ -199,10 +202,18 @@ class VaultBrowserView(QWidget):
 
         left = QWidget()
         ll = QVBoxLayout(left)
+        ll.setContentsMargins(10, 10, 8, 10)
+        ll.setSpacing(8)
+        search_row = QHBoxLayout()
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search (Ctrl+F)…")
+        self.search.setPlaceholderText("Search archived items, #tags, collections (Ctrl+F)…")
+        self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._apply_filter)
-        ll.addWidget(self.search)
+        self.count_label = QLabel("0 items")
+        self.count_label.setObjectName("muted")
+        search_row.addWidget(self.search, 1)
+        search_row.addWidget(self.count_label)
+        ll.addLayout(search_row)
         pills = QHBoxLayout()
         self._pill_btns: dict[str, QPushButton] = {}
         for label, key in FILTERS:
@@ -230,7 +241,9 @@ class VaultBrowserView(QWidget):
 
         right = QWidget()
         rl = QVBoxLayout(right)
-        self.title = QLabel("Select an item")
+        rl.setContentsMargins(8, 10, 10, 10)
+        rl.setSpacing(8)
+        self.title = QLabel("Select an item to preview or copy")
         self.title.setObjectName("muted")
         rl.addWidget(self.title)
         self.text_view = QPlainTextEdit()
@@ -316,6 +329,10 @@ class VaultBrowserView(QWidget):
                 continue
             out.append(it)
         self.model.set_rows(out)
+        n = len(out)
+        self.count_label.setText(f"{n:,} item" if n == 1 else f"{n:,} items")
+        if n == 0 and self._current is None:
+            self.title.setText("No matching items — clear search or switch filter")
         self._request_visible_thumbs(out[:60])
         self.itemsChanged.emit()
 

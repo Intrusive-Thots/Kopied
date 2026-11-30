@@ -113,7 +113,8 @@ class LockView(QWidget):
         self.err.hide()
         lay.addWidget(self.err)
 
-        cloud = QPushButton("Sign in && restore cloud vault… (coming in Phase 2)")
+        cloud = QPushButton("Restore cloud vault… (Phase 2)")
+        cloud.setObjectName("ghost")
         cloud.clicked.connect(self._cloud_info)
         lay.addWidget(cloud)
         outer.addWidget(card)
