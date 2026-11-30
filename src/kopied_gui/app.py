@@ -76,13 +76,9 @@ class SettingsView(QWidget):
         self.cmb_idle = QComboBox()
         for m in IDLE_CHOICES:
             self.cmb_idle.addItem(f"{m} min", m)
-        self.cmb_clip = QComboBox()
-        for s in (15, 30, 60):
-            self.cmb_clip.addItem(f"{s} s", s)
         self.chk_html = QCheckBox("Record the source URL of copied web content")
         f.addRow(self.chk_capture)
         f.addRow("Auto-lock after idle", self.cmb_idle)
-        f.addRow("Clear copied item after", self.cmb_clip)
         f.addRow(self.chk_html)
         lay.addWidget(g)
 
@@ -111,17 +107,15 @@ class SettingsView(QWidget):
 
         for w in (self.chk_capture, self.chk_html):
             w.toggled.connect(self._emit)
-        for w in (self.cmb_idle, self.cmb_clip):
-            w.currentIndexChanged.connect(self._emit)
+        self.cmb_idle.currentIndexChanged.connect(self._emit)
 
     def load(self, s: dict) -> None:
-        for w in (self.chk_capture, self.chk_html, self.cmb_idle, self.cmb_clip):
+        for w in (self.chk_capture, self.chk_html, self.cmb_idle):
             w.blockSignals(True)
         self.chk_capture.setChecked(bool(s.get("capture_exclusion", True)))
         self.chk_html.setChecked(bool(s.get("html_source_url", False)))
         self.cmb_idle.setCurrentIndex(max(0, self.cmb_idle.findData(int(s.get("idle_minutes", 15)))))
-        self.cmb_clip.setCurrentIndex(max(0, self.cmb_clip.findData(int(s.get("clip_clear_s", 30)))))
-        for w in (self.chk_capture, self.chk_html, self.cmb_idle, self.cmb_clip):
+        for w in (self.chk_capture, self.chk_html, self.cmb_idle):
             w.blockSignals(False)
 
     def values(self) -> dict:
@@ -129,7 +123,6 @@ class SettingsView(QWidget):
             "capture_exclusion": self.chk_capture.isChecked(),
             "html_source_url": self.chk_html.isChecked(),
             "idle_minutes": int(self.cmb_idle.currentData()),
-            "clip_clear_s": int(self.cmb_clip.currentData()),
         }
 
     def _emit(self, *_a) -> None:
@@ -253,7 +246,6 @@ class KopiedMainWindow(QMainWindow):
     def _settings_changed(self) -> None:
         self._settings = self.settings_view.values()
         self.db.set_local_setting(SETTINGS_KEY, json.dumps(self._settings).encode("utf-8"))
-        self.vault_view.clip_clear_s = int(self._settings["clip_clear_s"])
         self._capture_filter.refresh_all()
         self._reset_idle()
 
@@ -261,7 +253,6 @@ class KopiedMainWindow(QMainWindow):
     def on_unlocked(self, session: UnlockedVaultSession) -> None:
         self._session_epoch += 1
         self._session = session
-        self.vault_view.clip_clear_s = int(self._settings.get("clip_clear_s", 30))
         self.vault_view.load_unlocked_session(session)
         self.management_view.load_unlocked_session(session)
         self.stack.setCurrentIndex(1)

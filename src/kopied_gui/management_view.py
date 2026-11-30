@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -21,10 +22,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from kopied_core.db import VaultDatabase
+from kopied_core.db import VaultDatabase, make_webp_thumbnail
 from kopied_core.ipc import send_ipc_command
 from kopied_core.paths import KopiedPaths
-from kopied_core.vault import UnlockedVaultSession
+from kopied_core.vault import KIND_TEXT, UnlockedVaultSession
 from kopied_gui import items as itemlib
 from kopied_gui.ai_chat_pane import AISmartManagePane
 from kopied_gui.export_dialog import BulkExportDialog, ImportPackDialog
@@ -59,6 +60,7 @@ class ManagementView(QWidget):
         self._paths, self._db = paths, db
         self._session: Optional[UnlockedVaultSession] = None
         self._items: list[dict[str, Any]] = []
+        self._thumb_cache: dict[str, QIcon] = {}
         self._view = "all"
         self._collection_id: Optional[str] = None
         self._review_ids: Optional[list[str]] = None
@@ -133,11 +135,13 @@ class ManagementView(QWidget):
         cl.addLayout(bar2)
         self.table = QTableWidget(0, len(COLS))
         self.table.setHorizontalHeaderLabels(COLS)
+        self.table.setIconSize(QSize(56, 40))
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setColumnWidth(0, 30)
         self.table.setColumnWidth(2, 280)
+        self.table.verticalHeader().setDefaultSectionSize(44)
         self.table.verticalHeader().hide()
         cl.addWidget(self.table, 1)
         self.count_label = QLabel("")
@@ -226,7 +230,12 @@ class ManagementView(QWidget):
                 reason = (reason + " " if reason else "") + f"dup×{it['dup_count']}"
             vals = [it["kind"], it["preview"], reason, it["collection_name"], ", ".join(it["tags"]), _fmt_size(it["bytes_size"]), it["created_at_utc"][:19].replace("T", " ")]
             for c, v in enumerate(vals, start=1):
-                t.setItem(r, c, QTableWidgetItem(v))
+                cell = QTableWidgetItem(v)
+                if c == 2 and it["kind_id"] != KIND_TEXT and self._session is not None and not self._session.is_locked:
+                    icon = self._thumb_icon_for(it)
+                    if icon is not None:
+                        cell.setIcon(icon)
+                t.setItem(r, c, cell)
         in_trash = self._view == "trash"
         self.btn_restore.setEnabled(in_trash)
         self.btn_trash.setEnabled(not in_trash)
@@ -340,6 +349,30 @@ class ManagementView(QWidget):
             if dlg.exec():
                 self._mutated(dlg.imported)
 
+    def _thumb_icon_for(self, it: dict[str, Any]) -> Optional[QIcon]:
+        iid = it["item_id"]
+        if iid in self._thumb_cache:
+            return self._thumb_cache[iid]
+        if self._session is None or self._session.is_locked:
+            return None
+        try:
+            row = it["row"]
+            blob = self._db.get_thumbnail_blob(iid)
+            if blob:
+                data = self._session.decrypt_thumbnail(iid, row["key_epoch"], row["enc_dek"], blob["enc_thumb"])
+            else:
+                raw = self._session.decrypt_item_payload(row, self._paths)
+                data, _w, _h = make_webp_thumbnail(raw)
+            pm = QPixmap()
+            if not pm.loadFromData(data):
+                return None
+            icon = QIcon(pm.scaled(56, 40, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            if len(self._thumb_cache) < 256:
+                self._thumb_cache[iid] = icon
+            return icon
+        except Exception:
+            return None
+
     # -- AI plumbing / lock --------------------------------------------
     def get_unlocked_items_for_ai(self) -> list[dict]:
         return itemlib.for_ai(self._items)
@@ -348,6 +381,7 @@ class ManagementView(QWidget):
         self._session = None
         self._items = []
         self._visible = []
+        self._thumb_cache.clear()
         self._review_ids = None
         self._reasons = {}
         self.table.setRowCount(0)

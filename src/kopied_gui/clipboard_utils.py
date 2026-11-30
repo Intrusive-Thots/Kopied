@@ -75,26 +75,9 @@ def _png_to_dib(png_bytes: bytes) -> bytes:
     return out.getvalue()[14:]  # strip BITMAPFILEHEADER
 
 
-def clear_clipboard_if_unchanged(seq: int) -> bool:
-    import win32clipboard
-
-    if ctypes.windll.user32.GetClipboardSequenceNumber() != seq:
-        return False
-    try:
-        win32clipboard.OpenClipboard()
-        try:
-            win32clipboard.EmptyClipboard()
-        finally:
-            win32clipboard.CloseClipboard()
-        return True
-    except Exception:
-        return False
-
-
 def copy_from_vault_safely(
     text: Optional[str] = None,
     png_bytes: Optional[bytes] = None,
-    auto_clear_s: int = 30,
     parent_qobject=None,
 ) -> int:
     import win32clipboard
@@ -117,9 +100,4 @@ def copy_from_vault_safely(
     finally:
         win32clipboard.CloseClipboard()
 
-    seq = int(ctypes.windll.user32.GetClipboardSequenceNumber())
-    if auto_clear_s and auto_clear_s > 0:
-        from PySide6.QtCore import QTimer
-
-        QTimer.singleShot(int(auto_clear_s * 1000), lambda: clear_clipboard_if_unchanged(seq))
-    return seq
+    return int(ctypes.windll.user32.GetClipboardSequenceNumber())

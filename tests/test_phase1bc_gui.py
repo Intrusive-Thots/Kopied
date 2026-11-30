@@ -256,6 +256,22 @@ class TestManagementAndAI(GuiCase):
         info = self.win.management_view.compact_vault()
         self.assertIsInstance(info, dict)
 
+    def test_image_previews_render_in_vault_and_management(self):
+        self.unlock()
+        vv = self.win.vault_view
+        row_idx = vv.model.row_for(self.ids["img"])
+        self.assertGreaterEqual(row_idx, 0)
+        vv.list.setCurrentIndex(vv.model.index(row_idx))
+        self.assertFalse(vv.gview.isHidden())
+        self.assertGreater(len(vv.scene.items()), 0)
+        self.assertFalse(vv.scene.itemsBoundingRect().isEmpty())
+
+        mv = self.win.management_view
+        mv.select_smart_view("all")
+        img_row = mv.visible_item_ids().index(self.ids["img"])
+        icon = mv.table.item(img_row, 2).icon()
+        self.assertFalse(icon.isNull())
+
 
 class TestExportAndClipboard(GuiCase):
     def _records(self):
@@ -306,9 +322,13 @@ class TestExportAndClipboard(GuiCase):
         from kopied_gui.clipboard_utils import copy_from_vault_safely
 
         try:
-            seq = copy_from_vault_safely(text="kopied-safe-copy-test", auto_clear_s=0)
+            seq = copy_from_vault_safely(text="kopied-safe-copy-test")
         except Exception as exc:  # no interactive clipboard in some CI sessions
             self.skipTest(f"clipboard unavailable: {exc}")
+        from kopied_gui import clipboard_utils
+
+        self.assertFalse(hasattr(clipboard_utils, "clear_clipboard_if_unchanged"))
+        self.assertNotIn("clears in", self.win.vault_view.btn_copy.text().lower())
         self.assertGreater(seq, 0)
         ids = get_privacy_format_ids()
 

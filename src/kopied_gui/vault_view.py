@@ -14,6 +14,7 @@ from PySide6.QtCore import (
     QSize,
     Qt,
     QThreadPool,
+    QTimer,
     Signal,
 )
 from PySide6.QtGui import QColor, QFont, QPainter, QPixmap, QShortcut, QKeySequence
@@ -34,7 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from kopied_core.db import VaultDatabase
+from kopied_core.db import VaultDatabase, make_webp_thumbnail
 from kopied_core.paths import KopiedPaths
 from kopied_core.vault import KIND_TEXT, UnlockedVaultSession
 from kopied_gui import items as itemlib
@@ -47,28 +48,51 @@ ROW_H = 68
 FILTERS = [("All", "all"), ("Text", "text"), ("Images", "image"), ("Screenshots", "screenshot"), ("Favorites", "fav"), ("Duplicates", "dups")]
 
 
+class _FitGraphicsView(QGraphicsView):
+    def fit_preview(self) -> None:
+        sc = self.scene()
+        if sc is None:
+            return
+        rect = sc.itemsBoundingRect()
+        if not rect.isEmpty():
+            self.fitInView(rect, Qt.KeepAspectRatio)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self.fit_preview()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        QTimer.singleShot(0, self.fit_preview)
+
+
 class _ThumbSignals(QObject):
     ready = Signal(int, str, bytes)
+    finished = Signal(object)
 
 
 class _ThumbJob(QRunnable):
-    def __init__(self, epoch: int, session: UnlockedVaultSession, db: VaultDatabase, item: dict):
+    def __init__(self, epoch: int, session: UnlockedVaultSession, db: VaultDatabase, paths: KopiedPaths, item: dict):
         super().__init__()
-        self.epoch, self.session, self.db, self.item = epoch, session, db, item
+        self.epoch, self.session, self.db, self.paths, self.item = epoch, session, db, paths, item
         self.signals = _ThumbSignals()
 
     def run(self) -> None:
         try:
             if self.session.is_locked:
                 return
-            blob = self.db.get_thumbnail_blob(self.item["item_id"])
-            if not blob:
-                return
             row = self.item["row"]
-            data = self.session.decrypt_thumbnail(self.item["item_id"], row["key_epoch"], row["enc_dek"], blob["enc_thumb"])
+            blob = self.db.get_thumbnail_blob(self.item["item_id"])
+            if blob:
+                data = self.session.decrypt_thumbnail(self.item["item_id"], row["key_epoch"], row["enc_dek"], blob["enc_thumb"])
+            else:
+                raw = self.session.decrypt_item_payload(row, self.paths)
+                data, _w, _h = make_webp_thumbnail(raw)
             self.signals.ready.emit(self.epoch, self.item["item_id"], data)
         except Exception:
             pass
+        finally:
+            self.signals.finished.emit(self)
 
 
 class ItemListModel(QAbstractListModel):
@@ -163,9 +187,9 @@ class VaultBrowserView(QWidget):
         self._session: Optional[UnlockedVaultSession] = None
         self._all: list[dict[str, Any]] = []
         self._thumbs: "OrderedDict[str, QPixmap]" = OrderedDict()
+        self._thumb_jobs: set[_ThumbJob] = set()
         self._filter = "all"
         self._current: Optional[dict] = None
-        self.clip_clear_s = 30
 
         split = QSplitter(self)
         lay = QVBoxLayout(self)
@@ -196,6 +220,7 @@ class VaultBrowserView(QWidget):
         self.list.setUniformItemSizes(True)
         self.list.setSelectionMode(QAbstractItemView.SingleSelection)
         self.list.selectionModel().currentChanged.connect(self._on_current)
+        self.list.verticalScrollBar().valueChanged.connect(self._on_scroll)
         ll.addWidget(self.list)
         split.addWidget(left)
 
@@ -207,7 +232,7 @@ class VaultBrowserView(QWidget):
         self.text_view = QPlainTextEdit()
         self.text_view.setReadOnly(True)
         self.scene = QGraphicsScene(self)
-        self.gview = QGraphicsView(self.scene)
+        self.gview = _FitGraphicsView(self.scene)
         self.gview.setDragMode(QGraphicsView.ScrollHandDrag)
         self.gview.hide()
         rl.addWidget(self.text_view, 1)
@@ -217,7 +242,7 @@ class VaultBrowserView(QWidget):
         self.tags_edit.editingFinished.connect(self._save_tags)
         rl.addWidget(self.tags_edit)
         row = QHBoxLayout()
-        self.btn_copy = QPushButton("Copy (clears in 30s)")
+        self.btn_copy = QPushButton("Copy")
         self.btn_fav = QPushButton("★ Favorite")
         self.btn_export = QPushButton("Export file…")
         self.btn_trash = QPushButton("Move to Trash")
@@ -291,6 +316,13 @@ class VaultBrowserView(QWidget):
         return len(self._thumbs)
 
     # -- async thumbnails (race guarded) --------------------------------
+    def _on_scroll(self) -> None:
+        if not self.model.rows:
+            return
+        top_ix = self.list.indexAt(self.list.viewport().rect().topLeft()).row()
+        start = max(0, top_ix - 10)
+        self._request_visible_thumbs(self.model.rows[start : start + 80])
+
     def _request_visible_thumbs(self, rows: list[dict]) -> None:
         if self._session is None:
             return
@@ -298,8 +330,10 @@ class VaultBrowserView(QWidget):
         for it in rows:
             if it["kind_id"] == KIND_TEXT or it["item_id"] in self._thumbs:
                 continue
-            job = _ThumbJob(epoch, self._session, self._db, it)
+            job = _ThumbJob(epoch, self._session, self._db, self._paths, it)
+            self._thumb_jobs.add(job)
             job.signals.ready.connect(self.deliver_async_thumbnail)
+            job.signals.finished.connect(self._thumb_jobs.discard)
             QThreadPool.globalInstance().start(job)
 
     def deliver_async_thumbnail(self, epoch: int, item_id: str, thumb_bytes: bytes) -> bool:
@@ -340,9 +374,16 @@ class VaultBrowserView(QWidget):
             try:
                 raw = self._session.decrypt_item_payload(it["row"], self._paths)
                 pm = QPixmap()
-                pm.loadFromData(raw)
+                if not pm.loadFromData(raw):
+                    import io
+                    from PIL import Image
+
+                    with Image.open(io.BytesIO(raw)) as im:
+                        buf = io.BytesIO()
+                        im.save(buf, format="PNG")
+                        pm.loadFromData(buf.getvalue(), "PNG")
                 self.scene.addItem(QGraphicsPixmapItem(pm))
-                self.gview.fitInView(self.scene.itemsBoundingRect(), Qt.KeepAspectRatio)
+                QTimer.singleShot(0, self.gview.fit_preview)
             except Exception:
                 self.title.setText("Could not decrypt this item")
 
@@ -353,9 +394,9 @@ class VaultBrowserView(QWidget):
         if not self._current or self._session is None:
             return
         if self._current["kind_id"] == KIND_TEXT:
-            copy_from_vault_safely(text=self._current["text"], auto_clear_s=self.clip_clear_s, parent_qobject=self)
+            copy_from_vault_safely(text=self._current["text"], parent_qobject=self)
         else:
-            copy_from_vault_safely(png_bytes=self._payload(), auto_clear_s=self.clip_clear_s, parent_qobject=self)
+            copy_from_vault_safely(png_bytes=self._payload(), parent_qobject=self)
 
     def _persist_user_meta(self) -> None:
         it = self._current
