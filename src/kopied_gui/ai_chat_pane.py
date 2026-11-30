@@ -84,7 +84,10 @@ class ProviderDialog(QDialog):
     def __init__(self, cfg: Optional[AIProviderConfig], parent=None):
         super().__init__(parent)
         self.setWindowTitle("Configure AI provider")
+        self.setMinimumWidth(440)
         form = QFormLayout(self)
+        form.setContentsMargins(20, 18, 20, 18)
+        form.setSpacing(10)
         self.ptype = QComboBox()
         self.ptype.addItems(PROVIDERS)
         self.url = QLineEdit()
@@ -135,6 +138,8 @@ class AISmartManagePane(QWidget):
         self.config: Optional[AIProviderConfig] = self._load_config()
 
         lay = QVBoxLayout(self)
+        lay.setContentsMargins(10, 10, 10, 10)
+        lay.setSpacing(8)
         head = QHBoxLayout()
         t = QLabel("Smart-Manage")
         t.setObjectName("title")

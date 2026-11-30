@@ -9,10 +9,12 @@ from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
+    QHeaderView,
     QInputDialog,
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QMessageBox,
     QPushButton,
     QSplitter,
@@ -73,8 +75,14 @@ class ManagementView(QWidget):
         lay.addWidget(split)
 
         side = QWidget()
+        side.setMinimumWidth(215)
+        side.setMaximumWidth(280)
         sl = QVBoxLayout(side)
-        sl.addWidget(QLabel("Smart views"))
+        sl.setContentsMargins(10, 10, 8, 10)
+        sl.setSpacing(6)
+        lbl_sv = QLabel("Smart views")
+        lbl_sv.setObjectName("muted")
+        sl.addWidget(lbl_sv)
         self.views = QListWidget()
         for key, label in SMART_VIEWS:
             it = QListWidgetItem(label)
@@ -83,7 +91,9 @@ class ManagementView(QWidget):
         self.views.setCurrentRow(0)
         self.views.itemClicked.connect(self._on_side)
         sl.addWidget(self.views)
-        sl.addWidget(QLabel("Collections"))
+        lbl_col = QLabel("Collections")
+        lbl_col.setObjectName("muted")
+        sl.addWidget(lbl_col)
         self.cols = QListWidget()
         self.cols.itemClicked.connect(self._on_side)
         sl.addWidget(self.cols)
@@ -97,22 +107,26 @@ class ManagementView(QWidget):
         split.addWidget(side)
 
         center = QWidget()
+        center.setMinimumWidth(460)
         cl = QVBoxLayout(center)
+        cl.setContentsMargins(8, 10, 8, 10)
+        cl.setSpacing(8)
         self.review_banner = QLabel("")
         self.review_banner.setObjectName("pill_info")
         self.review_banner.setWordWrap(True)
         self.review_banner.hide()
         cl.addWidget(self.review_banner)
         bar = QHBoxLayout()
-        self.btn_check_all = QPushButton("Check all visible")
-        self.btn_uncheck = QPushButton("Uncheck all")
+        bar.setSpacing(6)
+        self.btn_check_all = QPushButton("Select all")
+        self.btn_uncheck = QPushButton("Clear")
         self.btn_assign = QPushButton("Assign collection…")
         self.btn_tag = QPushButton("Add tag…")
         self.btn_export = QPushButton("Export checked…")
         self.btn_import = QPushButton("Import pack…")
-        self.btn_trash = QPushButton("Move checked to Trash")
-        self.btn_restore = QPushButton("Restore checked")
-        self.btn_shred = QPushButton("Shred checked")
+        self.btn_trash = QPushButton("Move to Trash")
+        self.btn_restore = QPushButton("Restore")
+        self.btn_shred = QPushButton("Shred")
         self.btn_compact = QPushButton("Compact vault")
         self.btn_trash.setObjectName("danger")
         self.btn_shred.setObjectName("danger")
@@ -126,21 +140,45 @@ class ManagementView(QWidget):
         self.btn_restore.clicked.connect(self.restore_checked_from_trash)
         self.btn_shred.clicked.connect(self._confirm_shred)
         self.btn_compact.clicked.connect(self.compact_vault)
-        for b in (self.btn_check_all, self.btn_uncheck, self.btn_assign, self.btn_tag, self.btn_export, self.btn_import):
+
+        btn_organize = QPushButton("Organize ▾")
+        org_menu = QMenu(btn_organize)
+        org_menu.addAction("Assign collection…", self._assign_collection)
+        org_menu.addAction("Add tag…", self._add_tag)
+        btn_organize.setMenu(org_menu)
+
+        btn_vault_menu = QPushButton("Vault ▾")
+        vault_menu = QMenu(btn_vault_menu)
+        vault_menu.addAction("Export checked…", self._export)
+        vault_menu.addAction("Import pack…", self._import)
+        vault_menu.addSeparator()
+        vault_menu.addAction("Compact vault", self.compact_vault)
+        btn_vault_menu.setMenu(vault_menu)
+
+        for b in (self.btn_check_all, self.btn_uncheck, btn_organize, btn_vault_menu):
             bar.addWidget(b)
+        bar.addStretch(1)
+        for b in (self.btn_restore, self.btn_shred, self.btn_trash):
+            bar.addWidget(b)
+        self.btn_restore.hide()
+        self.btn_shred.hide()
         cl.addLayout(bar)
-        bar2 = QHBoxLayout()
-        for b in (self.btn_trash, self.btn_restore, self.btn_shred, self.btn_compact):
-            bar2.addWidget(b)
-        cl.addLayout(bar2)
         self.table = QTableWidget(0, len(COLS))
         self.table.setHorizontalHeaderLabels(COLS)
+        self.table.setShowGrid(False)
         self.table.setIconSize(QSize(56, 40))
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.setColumnWidth(0, 30)
-        self.table.setColumnWidth(2, 280)
+        hdr = self.table.horizontalHeader()
+        hdr.setSectionResizeMode(QHeaderView.Interactive)
+        hdr.setSectionResizeMode(2, QHeaderView.Stretch)
+        self.table.setColumnWidth(0, 34)
+        self.table.setColumnWidth(1, 74)
+        self.table.setColumnWidth(3, 130)
+        self.table.setColumnWidth(4, 100)
+        self.table.setColumnWidth(5, 100)
+        self.table.setColumnWidth(6, 70)
+        self.table.setColumnWidth(7, 135)
         self.table.verticalHeader().setDefaultSectionSize(44)
         self.table.verticalHeader().hide()
         cl.addWidget(self.table, 1)
@@ -150,10 +188,14 @@ class ManagementView(QWidget):
         split.addWidget(center)
 
         self.ai_pane = AISmartManagePane(paths, db, self)
+        self.ai_pane.setMinimumWidth(300)
         self.ai_pane.set_unlocked_items_supplier(self.get_unlocked_items_for_ai)
         self.ai_pane.reviewResultsReady.connect(self.apply_ai_review_result)
         split.addWidget(self.ai_pane)
-        split.setSizes([200, 640, 420])
+        split.setStretchFactor(0, 0)
+        split.setStretchFactor(1, 1)
+        split.setStretchFactor(2, 0)
+        split.setSizes([225, 680, 360])
 
     # -- loading -------------------------------------------------------
     def load_unlocked_session(self, session: UnlockedVaultSession) -> None:
@@ -238,7 +280,10 @@ class ManagementView(QWidget):
                 t.setItem(r, c, cell)
         in_trash = self._view == "trash"
         self.btn_restore.setEnabled(in_trash)
+        self.btn_restore.setVisible(in_trash)
+        self.btn_shred.setVisible(in_trash)
         self.btn_trash.setEnabled(not in_trash)
+        self.btn_trash.setVisible(not in_trash)
         self.count_label.setText(f"{len(self._visible)} item(s) shown")
 
     def visible_item_ids(self) -> list[str]:
