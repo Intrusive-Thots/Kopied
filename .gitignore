@@ -21,7 +21,11 @@ __pycache__/
 *.pyo
 *.egg-info/
 dist/
-build/
+# PyInstaller work dir lives in build/ — keep only our tracked sources
+build/*
+!build/Kopied.spec
+!build/version_info.txt
+!build/build_installer.ps1
 
 # OS
 Thumbs.db
